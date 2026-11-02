@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+local.properties
+.gradle/
+.kotlin/
+**/build/
+.idea/
+*.log
+*.keystore
+*.jks
+*.apk
+*.aab
+*.db
+*.db-wal
+*.db-shm
