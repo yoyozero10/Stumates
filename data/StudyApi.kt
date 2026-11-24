@@ -8,7 +8,7 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 import java.util.concurrent.TimeUnit
 
-data class GenerateRequest(val goal: String, val material: String, val timeframe: String, val pdfBase64: String? = null)
+data class GenerateRequest(val goal: String, val material: String, val timeframe: String, val pdfBase64: String?, val level: String, val minutesPerDay: Int)
 data class PlanDto(val day: Int, val topic: String, val tasks: List<String>)
 data class QuizDto(val day: Int, val question: String, val options: List<String>, val answer: String, val explanation: String)
 data class GenerateResponse(val plan: List<PlanDto>, val quizzes: List<QuizDto>)

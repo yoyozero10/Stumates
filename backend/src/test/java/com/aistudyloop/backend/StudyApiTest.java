@@ -83,6 +83,18 @@ class StudyApiTest {
         assertEquals(mapper.readTree(PLAN), mapper.readTree(response.getContentAsString(StandardCharsets.UTF_8)));
     }
 
+    @Test void generatesFromGoalAndStudyBudgetWithoutMaterial() throws Exception {
+        upstream.expect(requestTo(URL))
+                .andExpect(jsonPath("$.messages[1].content[0].text",
+                        org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("\"level\":\"Know HTTP basics\""),
+                                org.hamcrest.Matchers.containsString("\"minutesPerDay\":15"))))
+                .andRespond(withSuccess(envelope(PLAN), MediaType.APPLICATION_JSON));
+        var response = mvc.perform(post("/api/generate").contentType(MediaType.APPLICATION_JSON).content("""
+                {"goal":"Learn HTTP","timeframe":"1 days","level":"Know HTTP basics","minutesPerDay":15}
+                """)).andExpect(status().isOk()).andReturn().getResponse();
+        assertEquals(mapper.readTree(PLAN), mapper.readTree(response.getContentAsString(StandardCharsets.UTF_8)));
+    }
+
     @Test void explainPreservesContract() throws Exception {
         stub("{\"explanation\":\"Dùng GET để đọc tài nguyên.\"}");
         var response = mvc.perform(post("/api/explain").contentType(MediaType.APPLICATION_JSON).content(EXPLAIN))
@@ -104,7 +116,11 @@ class StudyApiTest {
     static Stream<String> invalidInputs() {
         return Stream.of("{broken", "null", "[]", "{}", INPUT + " {}",
                 INPUT.replace("1 days", "0 days"), INPUT.replace("1 days", "91 days"), INPUT.replace("1 days", "one day"),
-                INPUT.replace("\"Learn HTTP\"", "123"), INPUT.replace("GET reads resources", ""),
+                INPUT.replace("\"Learn HTTP\"", "123"),
+                INPUT.replace("\"timeframe\"", "\"level\":\"  \",\"timeframe\""),
+                INPUT.replace("\"timeframe\"", "\"minutesPerDay\":0,\"timeframe\""),
+                INPUT.replace("\"timeframe\"", "\"minutesPerDay\":241,\"timeframe\""),
+                INPUT.replace("\"timeframe\"", "\"minutesPerDay\":\"25\",\"timeframe\""),
                 INPUT.replace("Learn HTTP", "x".repeat(501)), INPUT.replace("GET reads resources", "x".repeat(100_001)),
                 INPUT.replace("\"timeframe\"", "\"pdfBase64\":\"bad\",\"timeframe\""),
                 INPUT.replace("\"timeframe\"", "\"pdfBase64\":\"bm90IGEgcGRm\",\"timeframe\""));

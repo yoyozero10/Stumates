@@ -10,10 +10,10 @@ class StudyRepository(private val db: AppDatabase, private val api: StudyApi) {
     val dao = db.studyDao()
     private fun localDate(timestamp: Long) = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
 
-    suspend fun generate(goal: String, material: String, days: Int, pdf: String?) {
+    suspend fun generate(goal: String, material: String, days: Int, pdf: String?, level: String, minutes: Int) {
         require(goal.isNotBlank() && goal.length <= 500 && days in 1..90)
-        require(material.length <= 100_000 && (material.isNotBlank() || pdf != null))
-        val result = api.generate(GenerateRequest(goal, material, "$days days", pdf))
+        require(material.length <= 100_000 && level.isNotBlank() && level.length <= 100 && minutes in 1..240)
+        val result = api.generate(GenerateRequest(goal, material, "$days days", pdf, level, minutes))
         // Validate again before replacing the cached plan. A failed request keeps all previous progress.
         require(result.plan.size == days && result.plan.map { it.day } == (1..days).toList())
         require(result.plan.all { it.topic.isNotBlank() && it.tasks.isNotEmpty() && it.tasks.all(String::isNotBlank) })

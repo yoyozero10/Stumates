@@ -34,7 +34,11 @@ java -jar backend/build/libs/studyloop-backend-1.0.0.jar
 
 Ứng dụng đọc `.env` khi chạy từ thư mục gốc hoặc `backend/`; biến môi trường thật được ưu tiên. `HOST` mặc định `127.0.0.1`, `PORT` mặc định `3000`. Key gửi trong header `Authorization: Bearer ...`, không nằm trong URL hay phản hồi lỗi. Timeout kết nối 10 giây, phản hồi AI 120 giây. JSON request tối đa 7.500.000 bytes; lỗi đầu vào trả 400, quá dung lượng 413, thiếu key 503, AI lỗi/phản hồi không hợp lệ 502, dạng `{ "error": "..." }`.
 
-Hai API POST `/api/generate`, `/api/explain` theo đặc tả, Android không cần đổi API. `timeframe`: `"1 days"` đến `"90 days"`. Upload PDF dùng thêm `pdfBase64` (không có data URL prefix), `material` có thể rỗng. Text tối đa 100.000 ký tự, PDF tối đa 5 MB. PDF được gửi dưới dạng `file` với `data:application/pdf;base64,...`; cần phiên bản 9router và model/provider hỗ trợ PDF. Không ghi API key vào Android.
+Trong Android, nhập kỹ năng hoặc mục tiêu, trình độ, số ngày và số phút học mỗi ngày. Tài liệu là tùy chọn. Lộ trình tăng dần độ khó, mỗi ngày có mục tiêu, bài thực hành, tiêu chí tự kiểm tra và quiz.
+
+POST `/api/generate` nhận `goal` và `timeframe` (`"1 days"` đến `"90 days"`). `level` và `minutesPerDay` là tùy chọn (mặc định “Mới bắt đầu”, 25 phút; giới hạn 1–240 phút). Response vẫn gồm `plan` và `quizzes`. POST `/api/explain` giữ nguyên.
+
+Text gửi qua `material` (tối đa 100.000 ký tự), PDF qua `pdfBase64` (tối đa 5 MB, không có data URL prefix). PDF được gửi đến 9router dưới dạng `file` với `data:application/pdf;base64,...`; cần phiên bản 9router và model/provider hỗ trợ PDF. Không ghi API key vào Android.
 
 Request upstream: `POST {AI_BASE_URL}/chat/completions`, `stream: false`, `max_tokens: 65536`, `response_format.type: json_schema`. Một số adapter 9router bỏ qua `response_format`, nên schema cũng nằm trong system prompt; backend luôn kiểm tra JSON và độ đầy đủ của roadmap. Phản hồi bị cắt, từ chối, sai schema đều trả 502, giữ lộ trình cũ trên Android. Không tự chuyển sang provider khác hoặc gọi Gemini trực tiếp.
 

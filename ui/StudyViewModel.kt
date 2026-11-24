@@ -76,8 +76,8 @@ class StudyViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearAttachment() { if (!busy.value) { pdf = null; fileText = ""; attachment.value = null } }
 
-    fun generate(goal: String, material: String, days: Int) = launchAction {
-        repository.generate(goal.trim(), listOf(material, fileText).filter { it.isNotBlank() }.joinToString("\n"), days, pdf)
+    fun generate(goal: String, material: String, days: Int, level: String, minutes: Int) = launchAction {
+        repository.generate(goal.trim(), listOf(material, fileText).filter { it.isNotBlank() }.joinToString("\n"), days, pdf, level, minutes)
         feedback.value = null
         DailyWorker.schedule(getApplication())
     }

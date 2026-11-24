@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,6 +39,8 @@ fun App(model: StudyViewModel = viewModel()) {
     var goal by rememberSaveable { mutableStateOf("") }
     var material by rememberSaveable { mutableStateOf("") }
     var days by rememberSaveable { mutableStateOf("30") }
+    var level by rememberSaveable { mutableStateOf("Mới bắt đầu") }
+    var minutes by rememberSaveable { mutableStateOf("25") }
     var editing by rememberSaveable { mutableStateOf(false) }
     var confirmReplace by remember { mutableStateOf(false) }
     var notificationMessage by remember { mutableStateOf<String?>(null) }
@@ -57,7 +58,7 @@ fun App(model: StudyViewModel = viewModel()) {
     val unlocked = state.goal?.let {
         availableDay(Instant.ofEpochMilli(it.startDate).atZone(ZoneId.systemDefault()).toLocalDate(), today, active?.dayNumber ?: 1)
     } ?: false
-    fun generate() { model.generate(goal, material, days.toInt()); editing = false; confirmReplace = false }
+    fun generate() { model.generate(goal, material, days.toInt(), level.trim(), minutes.toInt()); editing = false; confirmReplace = false }
 
     Surface(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().safeDrawingPadding(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -73,12 +74,14 @@ fun App(model: StudyViewModel = viewModel()) {
             if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Đang xử lý…") }
             if (state.goal == null || editing) {
                 item {
-                    OutlinedTextField(goal, { goal = it.take(500) }, label = { Text("Mục tiêu") }, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(goal, { goal = it.take(500) }, label = { Text("Kỹ năng hoặc mục tiêu") }, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(level, { level = it.take(100) }, label = { Text("Trình độ hiện tại") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(days, { days = it.filter(Char::isDigit).take(2) }, label = { Text("Số ngày (1–90)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !busy)
-                    OutlinedTextField(material, { material = it.take(100_000) }, label = { Text("Tài liệu học (hoặc chọn file)") }, minLines = 4, maxLines = 8, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(3) }, label = { Text("Phút mỗi ngày (1–240)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), enabled = !busy)
+                    OutlinedTextField(material, { material = it.take(100_000) }, label = { Text("Tài liệu học (không bắt buộc)") }, minLines = 4, maxLines = 8, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(enabled = !busy, onClick = { picker.launch(arrayOf("application/pdf", "text/plain")) }) { Text("Chọn PDF / Text (tối đa 5 MB)") }
                     attachment?.let { Text(it); TextButton(enabled = !busy, onClick = model::clearAttachment) { Text("Bỏ file") } }
-                    Button(enabled = !busy && goal.isNotBlank() && (days.toIntOrNull() ?: 0) in 1..90 && (material.isNotBlank() || attachment != null), onClick = {
+                    Button(enabled = !busy && goal.isNotBlank() && level.isNotBlank() && (days.toIntOrNull() ?: 0) in 1..90 && (minutes.toIntOrNull() ?: 0) in 1..240, onClick = {
                         if (state.goal != null) confirmReplace = true else generate()
                     }) { Text(if (state.goal == null) "Tạo lộ trình" else "Tạo lộ trình thay thế") }
                     if (editing) TextButton(enabled = !busy, onClick = { editing = false }) { Text("Quay lại") }
@@ -100,18 +103,8 @@ fun App(model: StudyViewModel = viewModel()) {
                     if (nextQuiz != null) {
                         item(key = "quiz-${nextQuiz.id}") {
                             val options = remember(nextQuiz.options) { Gson().fromJson(nextQuiz.options, Array<String>::class.java).toList() }
-                            QuizScreen(nextQuiz.question, options, !busy && feedback == null) { model.answer(nextQuiz, it, active.summary) }
-                            AnimatedVisibility(visible = feedback != null) { feedback?.let { result ->
-                                val color = if (result.quiz.isCorrect == true) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-                                Surface(color = color, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-                                    Column(Modifier.padding(16.dp)) {
-                                        Text("Bạn chọn ${result.quiz.userAnswer} • Đáp án ${result.quiz.answer}")
-                                        Text(result.text)
-                                        if (result.loading) Text("Đang lấy giải thích AI…")
-                                        Button(onClick = model::next, enabled = !busy) { Text("Tiếp tục") }
-                                    }
-                                }
-                            } }
+                            QuizScreen(nextQuiz.question, options, feedback, !busy && feedback == null, onAnswer = { model.answer(nextQuiz, it, active.summary) }, onNext = model::next)
+
                         }
                     } else item { Button(enabled = !busy && quizzes.isNotEmpty(), onClick = { model.complete(active.dayNumber) }) { Text("Hoàn thành ngày ${active.dayNumber}") } }
                 }
