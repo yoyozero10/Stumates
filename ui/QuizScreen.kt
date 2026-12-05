@@ -1,34 +1,38 @@
 package com.aistudyloop.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/**
+ * One quiz question with A–D options. All state arrives through parameters: the component
+ * never calls the network, writes Room, computes scores or navigates on its own.
+ */
 @Composable
 fun QuizScreen(question: String, options: List<String>, feedback: Feedback?, enabled: Boolean, onAnswer: (String) -> Unit, onNext: () -> Unit) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Text(text = question, style = MaterialTheme.typography.headlineMedium)
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(question, style = MaterialTheme.typography.titleLarge)
         options.forEachIndexed { index, option ->
-            Button(enabled = enabled, onClick = { onAnswer(('A' + index).toString()) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(option)
+            val letter = ('A' + index).toString()
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+                    // Min 48 dp touch target; clickable merges descendant texts, so TalkBack
+                    // announces "A. <option text>" in one go.
+                    .heightIn(min = 48.dp)
+                    .clickable(enabled = enabled) { onAnswer(letter) }
+            ) {
+                Text(option, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
             }
         }
-        AnimatedVisibility(visible = feedback != null) { feedback?.let { result ->
-            val color = if (result.quiz.isCorrect == true) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-            Surface(color = color, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Bạn chọn ${result.quiz.userAnswer} • Đáp án ${result.quiz.answer}")
-                    Text(result.text)
-                    if (result.loading) Text("Đang lấy giải thích AI…")
-                    Button(onClick = onNext) { Text("Tiếp tục") }
-                }
-            }
-        } }
+        // The feedback card only exists once an answer exists, so the correct answer is
+        // never revealed before the learner has answered.
+        AnimatedVisibility(visible = feedback != null) { feedback?.let { result -> QuizFeedbackCard(result, onNext) } }
     }
 }
