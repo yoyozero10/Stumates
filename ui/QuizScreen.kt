@@ -16,19 +16,39 @@ import androidx.compose.ui.unit.dp
 fun QuizScreen(question: String, options: List<String>, feedback: Feedback?, enabled: Boolean, onAnswer: (String) -> Unit, onNext: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(question, style = MaterialTheme.typography.titleLarge)
+        val canAnswer = enabled && feedback == null
         options.forEachIndexed { index, option ->
             val letter = ('A' + index).toString()
+            val quiz = feedback?.quiz
+            // Text labels distinguish "Bạn chọn" and "Đáp án đúng"; color is only a secondary cue.
+            val isUser = quiz?.userAnswer == letter
+            val isAnswer = quiz?.answer == letter
+            val marker = listOfNotNull(if (isUser) "Bạn chọn" else null, if (isAnswer) "Đáp án đúng" else null).joinToString(" • ")
+            val scheme = MaterialTheme.colorScheme
+            val color = when {
+                isAnswer -> scheme.primaryContainer
+                isUser -> scheme.errorContainer
+                else -> scheme.surfaceVariant
+            }
+            val content = when {
+                isAnswer -> scheme.onPrimaryContainer
+                isUser -> scheme.onErrorContainer
+                else -> scheme.onSurfaceVariant
+            }
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = color,
+                contentColor = content,
                 modifier = Modifier.fillMaxWidth()
                     // Min 48 dp touch target; clickable merges descendant texts, so TalkBack
-                    // announces "A. <option text>" in one go.
+                    // announces "A. <option text>" and the marker in one go.
                     .heightIn(min = 48.dp)
-                    .clickable(enabled = enabled) { onAnswer(letter) }
+                    .clickable(enabled = canAnswer) { onAnswer(letter) }
             ) {
-                Text(option, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(option, style = MaterialTheme.typography.bodyLarge)
+                    if (marker.isNotEmpty()) Text(marker, style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
         // The feedback card only exists once an answer exists, so the correct answer is
