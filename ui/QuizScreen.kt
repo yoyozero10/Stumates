@@ -7,16 +7,24 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * One quiz question with A–D options. All state arrives through parameters: the component
  * never calls the network, writes Room, computes scores or navigates on its own.
+ * Once feedback exists the options are locked, and an atomic compare-and-set guard makes
+ * sure at most one letter is submitted per question.
  */
 @Composable
 fun QuizScreen(question: String, options: List<String>, feedback: Feedback?, enabled: Boolean, onAnswer: (String) -> Unit, onNext: () -> Unit) {
+    val canAnswer = enabled && feedback == null
+    // Atomic compare-and-set blocks duplicate submissions without waiting for a recomposition,
+    // so two rapid taps (even on different options) emit at most one letter per question.
+    val submitted = remember(question, options) { AtomicBoolean(false) }
+    // Allow a retry when a submission was not recorded: busy cleared and still no feedback.
+    LaunchedEffect(enabled, feedback) { if (canAnswer) submitted.set(false) }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(question, style = MaterialTheme.typography.titleLarge)
-        val canAnswer = enabled && feedback == null
         options.forEachIndexed { index, option ->
             val letter = ('A' + index).toString()
             val quiz = feedback?.quiz
@@ -43,7 +51,7 @@ fun QuizScreen(question: String, options: List<String>, feedback: Feedback?, ena
                     // Min 48 dp touch target; clickable merges descendant texts, so TalkBack
                     // announces "A. <option text>" and the marker in one go.
                     .heightIn(min = 48.dp)
-                    .clickable(enabled = canAnswer) { onAnswer(letter) }
+                    .clickable(enabled = canAnswer) { if (submitted.compareAndSet(false, true)) onAnswer(letter) }
             ) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(option, style = MaterialTheme.typography.bodyLarge)
