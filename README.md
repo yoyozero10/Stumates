@@ -7,7 +7,7 @@ Android Kotlin/Compose + Room + WorkManager; Spring Boot 3 + 9router (`ag/gemini
 Java 17, Spring Boot 3.5.16 (Web, Lombok). Gọi API Chat Completions của 9router bằng `RestClient`, yêu cầu JSON Schema và kiểm tra phản hồi trước khi trả về Android. Backend là Gradle project riêng trong `backend/`, dùng chung wrapper ở thư mục gốc; build backend không cần Android SDK.
 
 ```powershell
-# Tạo file .env ở thư mục gốc rồi điền theo các giá trị bên dưới
+Copy-Item .env.example .env
 # Điền AI_API_KEY (key của 9router) trong .env, không dùng key Gemini trực tiếp
 # Đặt JAVA_HOME trỏ đến JDK 17
 .\gradlew.bat -p backend bootRun
