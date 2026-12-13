@@ -44,7 +44,7 @@ Request upstream: `POST {AI_BASE_URL}/chat/completions`, `stream: false`, `max_t
 
 ## Android
 
-Mở thư mục này trong Android Studio, dùng JDK 17 và Android SDK 35. Gradle 8.11.1. Chạy `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` sau khi cài SDK. Source Kotlin giữ trong `data/`, `ui/`, `workers/` thông qua sourceSets.
+Mở thư mục này trong Android Studio, dùng JDK 17 và Android SDK 35. Gradle 8.11.1. Chạy `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest` sau khi cài SDK. Source Kotlin nằm trong `app/src/main/java/com/aistudyloop/`, chia theo tầng DDD; xem [ARCHITECTURE.md](ARCHITECTURE.md) để biết file nào đặt ở đâu.
 
 Debug mặc định gọi `http://127.0.0.1:3000/` trên điện thoại qua USB: chạy `adb reverse tcp:3000 tcp:3000` trước khi dùng app. Khi chạy Android Emulator, đổi debug API_BASE_URL thành `http://10.0.2.2:3000/` rồi build lại. Release cần thay `https://example.invalid/` bằng backend HTTPS thực; release không bật cleartext.
 
