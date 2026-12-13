@@ -1,4 +1,4 @@
-package com.aistudyloop.ui
+package com.aistudyloop.ui.quiz
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -40,8 +40,8 @@ fun QuizScreen(
             val displayOption = if (option.trimStart().startsWith("$letter.", ignoreCase = true)) option else "$letter. $option"
             val quiz = feedback?.quiz
             // Text labels distinguish "Bạn chọn" and "Đáp án đúng"; color and border are secondary cues.
-            val isUser = quiz?.userAnswer == letter
-            val isAnswer = quiz?.answer == letter
+            val isUser = quiz?.userAnswer?.name == letter
+            val isAnswer = quiz?.answer?.name == letter
             val marker = listOfNotNull(
                 if (isUser) "Bạn chọn" else null,
                 if (isAnswer) "Đáp án đúng" else null

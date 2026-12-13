@@ -1,4 +1,4 @@
-package com.aistudyloop.ui
+package com.aistudyloop.ui.quiz
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -9,6 +9,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.aistudyloop.domain.model.Quiz
+
+/** Result of answering [quiz]: points or explanation [text]; [loading] while the AI explanation is fetched. */
+data class Feedback(val quiz: Quiz, val text: String, val loading: Boolean = false)
 
 /**
  * Feedback card shown after a quiz has been answered. Points and explanations arrive from
@@ -19,7 +23,7 @@ import androidx.compose.ui.unit.dp
 fun QuizFeedbackCard(result: Feedback, onNext: () -> Unit) {
     val correct = result.quiz.isCorrect == true
     val scheme = MaterialTheme.colorScheme
-    val userChoice = result.quiz.userAnswer ?: "—"
+    val userChoice = result.quiz.userAnswer?.name ?: "—"
     val bodyText = result.text.ifBlank { result.quiz.explanation }
     // Polite live region: TalkBack re-announces when the AI explanation replaces the stored one.
     Surface(
@@ -31,7 +35,7 @@ fun QuizFeedbackCard(result: Feedback, onNext: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (correct) "Chính xác" else "Chưa đúng", style = MaterialTheme.typography.titleMedium)
             // Text-based distinction between the learner's choice and the correct answer.
-            Text("Bạn chọn $userChoice • Đáp án đúng ${result.quiz.answer}", style = MaterialTheme.typography.labelLarge)
+            Text("Bạn chọn $userChoice • Đáp án đúng ${result.quiz.answer.name}", style = MaterialTheme.typography.labelLarge)
             // "Chính xác! +10 điểm" when correct (app provided), stored/AI explanation when wrong.
             Text(bodyText, style = MaterialTheme.typography.bodyMedium)
             // Loading state has both an indicator and readable text for TalkBack.
