@@ -42,7 +42,15 @@ private val OptionShape = RoundedCornerShape(10.dp)
  * ("Đáp án đúng", "Bạn chọn"), with border, fill and the red-pen circle as extra cues.
  */
 @Composable
-fun AnswerOption(letter: Char, text: String, mark: AnswerMark, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AnswerOption(
+    letter: Char,
+    text: String,
+    mark: AnswerMark,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    chosen: Boolean = mark == AnswerMark.WrongChoice,
+) {
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val reduceMotion = LocalReduceMotion.current
@@ -83,7 +91,7 @@ fun AnswerOption(letter: Char, text: String, mark: AnswerMark, enabled: Boolean,
         Column(Modifier.weight(1f)) {
             Text(text.withoutLetterPrefix(letter), style = type.body, color = colors.ink)
             when (mark) {
-                AnswerMark.Correct -> Text("$letter · Đáp án đúng", style = type.label, color = colors.greenPen)
+                AnswerMark.Correct -> Text(if (chosen) "$letter · Đáp án đúng · Bạn chọn" else "$letter · Đáp án đúng", style = type.label, color = colors.greenPen)
                 AnswerMark.WrongChoice -> Text("Bạn chọn", style = type.label, color = colors.redPen)
                 AnswerMark.None -> Unit
             }
