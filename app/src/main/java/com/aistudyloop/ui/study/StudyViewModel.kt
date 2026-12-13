@@ -19,9 +19,12 @@ import com.aistudyloop.reminder.ReminderScheduler
 import com.aistudyloop.ui.quiz.Feedback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,6 +46,10 @@ class StudyViewModel(
     val feedback = _feedback.asStateFlow()
     private val _attachment = MutableStateFlow<StudyAttachment?>(null)
     val attachment = _attachment.asStateFlow()
+    private val _dayCompleted = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+
+    /** Emits the day number once "Hoàn thành ngày" has been saved. */
+    val dayCompleted: SharedFlow<Int> = _dayCompleted.asSharedFlow()
 
     private var explanationJob: Job? = null
 
@@ -79,7 +86,10 @@ class StudyViewModel(
         _feedback.value = null
     }
 
-    fun completeDay(dayNumber: Int) = launchAction { service.completeDay(dayNumber) }
+    fun completeDay(dayNumber: Int) = launchAction {
+        service.completeDay(dayNumber)
+        _dayCompleted.tryEmit(dayNumber)
+    }
 
     private suspend fun loadExplanation(quiz: Quiz, lessonSummary: String) {
         val text = try {
