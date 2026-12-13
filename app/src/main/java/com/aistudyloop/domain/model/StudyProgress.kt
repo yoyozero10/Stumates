@@ -19,7 +19,33 @@ data class StudyProgress(
     val isFinished: Boolean get() = goal != null && activeDay == null
     val score: Int get() = quizzes.count { it.isCorrect == true } * POINTS_PER_CORRECT_ANSWER
 
+    /** Share of answered quizzes that are correct; null until something has been answered. */
+    val accuracy: Double?
+        get() = quizzes.count { it.isAnswered }.takeIf { it > 0 }?.let { answered ->
+            quizzes.count { it.isCorrect == true }.toDouble() / answered
+        }
+
+    /** The highest completed day, i.e. the one studied most recently. */
+    val lastCompletedDay: RoadmapDay? get() = days.lastOrNull { it.isCompleted }
+
     fun quizzesFor(dayNumber: Int): List<Quiz> = quizzes.filter { it.dayNumber == dayNumber }
+
+    fun dayStats(dayNumber: Int): DayStats {
+        val dayQuizzes = quizzesFor(dayNumber)
+        return DayStats(dayQuizzes.count { it.isAnswered }, dayQuizzes.count { it.isCorrect == true }, dayQuizzes.size)
+    }
+
+    /**
+     * Date the last day can be finished if one day is studied per calendar day from now on.
+     * Accounts for falling behind; null when there is no plan or it is already finished.
+     */
+    fun expectedFinishDate(today: LocalDate): LocalDate? {
+        val goal = goal ?: return null
+        val active = activeDay ?: return null
+        val firstFreeDay = if (goal.hasStudiedOn(today)) today.plusDays(1) else today
+        val base = maxOf(firstFreeDay, goal.unlockDate(active.dayNumber))
+        return base.plusDays(days.count { !it.isCompleted } - 1L)
+    }
 
     fun isActiveDayUnlocked(today: LocalDate): Boolean {
         val day = activeDay ?: return false
