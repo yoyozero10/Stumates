@@ -30,9 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.aistudyloop.ui.components.NotebookIcons
 import com.aistudyloop.ui.components.TagCard
 import com.aistudyloop.ui.theme.NotebookTheme
-import java.time.format.DateTimeFormatter
-
-internal val DayMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 
 private val NodeSlot = 56.dp
 private val NodeTop = 16.dp
