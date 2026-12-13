@@ -7,7 +7,8 @@ import androidx.compose.ui.graphics.Color
 /**
  * "Vở ô li" palette. Text colors (ink, inkMuted, onInk, onMarker, redPen, greenPen) keep at least
  * 4.5:1 contrast on the surfaces they are drawn on; NotebookContrastTest guards this.
- * [marker] is a highlighter: a fill behind ink text, never a text color.
+ * [marker] is a highlighter fill for shapes holding [onMarker] content; [highlight] is the marker
+ * stroke drawn behind [ink] text (darker in dark mode so light ink stays readable).
  */
 @Immutable
 data class NotebookColors(
@@ -19,6 +20,7 @@ data class NotebookColors(
     val onInk: Color,
     val marker: Color,
     val onMarker: Color,
+    val highlight: Color,
     val redPen: Color,
     val greenPen: Color,
     val correctFill: Color,
@@ -35,6 +37,7 @@ val LightNotebook = NotebookColors(
     onInk = Color(0xFFFFFBF1),
     marker = Color(0xFFFFC845),
     onMarker = Color(0xFF1E2A4A),
+    highlight = Color(0xFFFFC845),
     redPen = Color(0xFFB8321F),
     greenPen = Color(0xFF1F6B43),
     correctFill = Color(0xFFE3F2E8),
@@ -52,6 +55,7 @@ val DarkNotebook = NotebookColors(
     onInk = Color(0xFF141A2B),
     marker = Color(0xFFFFD66B),
     onMarker = Color(0xFF1E2A4A),
+    highlight = Color(0xFF665C41),
     redPen = Color(0xFFFF9C8A),
     greenPen = Color(0xFF7FD1A0),
     correctFill = Color(0xFF173327),

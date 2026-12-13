@@ -15,7 +15,7 @@ class NotebookContrastTest {
     private fun pairs(c: NotebookColors) = listOf(
         "ink/paper" to (c.ink to c.paper), "ink/card" to (c.ink to c.card), "ink/correctFill" to (c.ink to c.correctFill),
         "inkMuted/paper" to (c.inkMuted to c.paper), "inkMuted/card" to (c.inkMuted to c.card), "inkMuted/gridLine" to (c.inkMuted to c.gridLine),
-        "onInk/ink" to (c.onInk to c.ink), "onMarker/marker" to (c.onMarker to c.marker),
+        "onInk/ink" to (c.onInk to c.ink), "ink/highlight" to (c.ink to c.highlight), "onMarker/marker" to (c.onMarker to c.marker),
         "redPen/paper" to (c.redPen to c.paper), "redPen/card" to (c.redPen to c.card),
         "greenPen/correctFill" to (c.greenPen to c.correctFill), "greenPen/card" to (c.greenPen to c.card),
     )
