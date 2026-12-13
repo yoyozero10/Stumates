@@ -5,9 +5,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -42,11 +42,12 @@ fun StreakStamp(streak: Int, modifier: Modifier = Modifier, animateBump: Boolean
             scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
         }
     }
+    // Fixed circle that grows with the system font (capped) so the sp text inside always fits.
+    val diameter = 72.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
     val description = if (streak > 0) "Chuỗi $streak ngày liên tục" else "Chưa có chuỗi ngày học"
     Box(
         modifier
-            .defaultMinSize(72.dp, 72.dp)
-            .aspectRatio(1f)
+            .size(diameter)
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value; rotationZ = 6f }
             .clearAndSetSemantics { contentDescription = description }
             .drawBehind {

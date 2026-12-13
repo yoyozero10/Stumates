@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,7 @@ fun ProgressScreen(progress: StudyProgress, today: LocalDate, reminderMessage: S
         TagCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${progress.days.size} NGÀY", style = type.eyebrow, color = colors.inkMuted, modifier = Modifier.weight(1f))
-                Text(goal.aim, style = type.label, color = colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(2f, fill = false))
+                Text(goal.aim, style = type.label, color = colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(2f))
             }
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 nodes.chunked(GRID_COLUMNS).forEach { week ->
