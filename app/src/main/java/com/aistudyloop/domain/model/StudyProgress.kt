@@ -1,0 +1,51 @@
+package com.aistudyloop.domain.model
+
+import java.time.LocalDate
+
+const val POINTS_PER_CORRECT_ANSWER = 10
+
+/**
+ * Aggregate of everything the learner has: the goal, its roadmap and quizzes.
+ * All rules about which day is open, scoring and completion live here.
+ */
+data class StudyProgress(
+    val goal: Goal? = null,
+    val days: List<RoadmapDay> = emptyList(),
+    val quizzes: List<Quiz> = emptyList(),
+) {
+    /** The first unfinished day; null when there is no plan or the plan is finished. */
+    val activeDay: RoadmapDay? get() = days.firstOrNull { !it.isCompleted }
+    val completedDays: Int get() = days.count { it.isCompleted }
+    val isFinished: Boolean get() = goal != null && activeDay == null
+    val score: Int get() = quizzes.count { it.isCorrect == true } * POINTS_PER_CORRECT_ANSWER
+
+    fun quizzesFor(dayNumber: Int): List<Quiz> = quizzes.filter { it.dayNumber == dayNumber }
+
+    fun isActiveDayUnlocked(today: LocalDate): Boolean {
+        val day = activeDay ?: return false
+        return goal?.isDayUnlocked(day.dayNumber, today) == true
+    }
+
+    /** Remind only when today's lesson is open and nothing has been studied yet today. */
+    fun needsReminder(today: LocalDate): Boolean =
+        goal != null && !goal.hasStudiedOn(today) && isActiveDayUnlocked(today)
+
+    /** Records an answer. Each quiz is answered once: an answered quiz is returned unchanged. */
+    fun answer(quizId: Int, label: AnswerLabel, today: LocalDate): Quiz {
+        val quiz = requireNotNull(quizzes.firstOrNull { it.id == quizId }) { "Unknown quiz $quizId" }
+        require(quiz.dayNumber == activeDay?.dayNumber && isActiveDayUnlocked(today)) { "Quiz day is not open" }
+        return if (quiz.isAnswered) quiz else quiz.copy(userAnswer = label)
+    }
+
+    /**
+     * Completes the active day and returns the goal with its updated streak, or null when
+     * [dayNumber] is not the active day (already completed, nothing to do).
+     */
+    fun completeDay(dayNumber: Int, today: LocalDate): Goal? {
+        val goal = requireNotNull(goal) { "No goal" }
+        if (activeDay?.dayNumber != dayNumber) return null
+        require(isActiveDayUnlocked(today)) { "Day $dayNumber is not open yet" }
+        require(quizzesFor(dayNumber).all { it.isAnswered }) { "Day $dayNumber has unanswered quizzes" }
+        return goal.afterStudying(today)
+    }
+}

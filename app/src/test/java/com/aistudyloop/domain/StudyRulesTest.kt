@@ -1,6 +1,8 @@
-package com.aistudyloop.data
+package com.aistudyloop.domain
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -12,10 +14,10 @@ class StudyRulesTest {
         assertEquals(5, nextStreak(4, today.minusDays(1), today))
         assertEquals(1, nextStreak(4, today.minusDays(2), today))
         assertEquals(4, nextStreak(4, today.plusDays(1), today))
-        assertTrue(availableDay(today, today, 1))
-        assertFalse(availableDay(today, today, 2))
-        assertTrue(availableDay(today, today.plusDays(1), 2))
-        assertTrue(availableDay(today, today.plusDays(5), 2))
-        assertFalse(availableDay(today, today.minusDays(1), 1))
+        assertTrue(isDayUnlocked(today, today, 1))
+        assertFalse(isDayUnlocked(today, today, 2))
+        assertTrue(isDayUnlocked(today, today.plusDays(1), 2))
+        assertTrue(isDayUnlocked(today, today.plusDays(5), 2))
+        assertFalse(isDayUnlocked(today, today.minusDays(1), 1))
     }
 }
