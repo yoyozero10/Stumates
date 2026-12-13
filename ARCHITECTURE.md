@@ -32,14 +32,15 @@ ui / reminder / api  →  application  →  domain  ←  data / infrastructure
 | `data/remote/` | Retrofit: `StudyApi`, DTO, `RemoteStudyTutor` | `domain`, Retrofit |
 | `data/file/` | `AttachmentReader`: đọc PDF/text người dùng chọn | `domain`, Android |
 | `reminder/` | WorkManager: `ReminderScheduler`, `DailyReminderWorker` | `application`, Android |
-| `ui/theme/` | `StudyTheme`: màu, chữ, hình dạng | Compose |
-| `ui/study/` | `StudyViewModel`, form tạo mục tiêu, các phần của màn hình chính | `application`, `domain` |
-| `ui/quiz/` | `QuizScreen`, `QuizFeedbackCard`, `Feedback`: chỉ hiển thị, nhận mọi thứ qua tham số | `domain` |
-| `ui/App.kt` | Màn hình gốc: ghép form, bài hôm nay, quiz, lộ trình | `ui/*` |
+| `ui/theme/` | Hệ “Vở ô li”: `NotebookColors` (sáng/tối), `NotebookType` (Fraunces + Be Vietnam Pro trong `res/font`), `LocalReduceMotion`, `StudyTheme` | Compose |
+| `ui/components/` | Component tự vẽ dùng chung: `InkButton`, `TagCard`, `TickBox`, `AnswerOption`, `LineField`, `NotebookDock`, `StreakStamp`, `MarkerProgressBar`, nền ô li. Không import `ui/study` hay `ui/quiz` | `ui/theme` |
+| `ui/study/` | `StudyViewModel`, `GoalForm`, ba màn `TodayScreen` / `RoadmapScreen` / `ProgressScreen`. Hàm thuần `todayStatus`, `dayNodes`, `shadeLevel` chuyển `StudyProgress` thành trạng thái màn hình, có unit test | `application`, `domain`, `ui/components` |
+| `ui/quiz/` | `QuizFlowScreen` (quiz toàn màn hình + tổng kết ngày), `QuizScreen`, `QuizFeedbackCard`, `Feedback`: chỉ hiển thị, nhận mọi thứ qua tham số | `domain`, `ui/components` |
+| `ui/App.kt` | Màn hình gốc: ba tab (Hôm nay, Lộ trình, Tiến độ), quiz toàn màn hình, form mục tiêu; điều hướng bằng `rememberSaveable` + `BackHandler` | `ui/*` |
 | `di/AppContainer.kt` | Nơi duy nhất tạo các lớp cụ thể và nối chúng lại | mọi tầng |
 | `StudyLoopApplication.kt`, `MainActivity.kt` | Điểm vào của app | `di`, `ui` |
 
-Test domain: `app/src/test/java/com/aistudyloop/domain/` (JUnit, không cần emulator).
+Test domain: `app/src/test/java/com/aistudyloop/domain/`; test ánh xạ trạng thái màn hình và tương phản màu: `app/src/test/java/com/aistudyloop/ui/` (JUnit, không cần emulator).
 
 ## Backend — `backend/src/main/java/com/aistudyloop/backend/`
 
@@ -60,7 +61,7 @@ Mã lỗi: đầu vào sai 400, quá lớn 413, AI lỗi hoặc trả sai 502, t
 | Hành động mới của người dùng | Một hàm trong `application/StudyLoopService`, gọi từ `StudyViewModel` |
 | Bảng hoặc cột Room mới | `data/local/Entities.kt` + tăng `version` + migration trong `StudyDatabase.kt` + mapper |
 | Endpoint backend mới | `api/StudyController` → `application/StudyPlanService` → quy tắc trong `domain/` |
-| Màn hình mới | `ui/study/<TênMàn>.kt`; component dùng lại được đặt trong package riêng như `ui/quiz/` |
-| Đổi màu, chữ, bo góc | Chỉ trong `ui/theme/StudyTheme.kt` |
+| Màn hình mới | `ui/study/<TênMàn>.kt`; logic chọn trạng thái viết thành hàm thuần cạnh màn hình, kèm test; component dùng lại đặt trong `ui/components/` |
+| Đổi màu, chữ, bo góc | Chỉ trong `ui/theme/` (`NotebookColors.kt`, `NotebookType.kt`); cặp màu mới phải thêm vào `NotebookContrastTest` |
 
 Không đặt quy tắc nghiệp vụ trong Composable, ViewModel, DAO hay controller. Không import Room, Retrofit hay Android vào `domain/` hoặc `application/`.

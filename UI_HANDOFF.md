@@ -4,6 +4,16 @@
 
 Mục tiêu: khi mở app, người học biết hôm nay cần học gì, bắt đầu quiz ở đâu và còn bao xa tới mục tiêu. Dùng Jetpack Compose + Material 3 hiện có. Tham khảo [Apple Design Skill](https://github.com/dickwu/apple-design-skill) về thứ bậc nội dung, khoảng trắng, phản hồi và khả năng tiếp cận; giữ thao tác Back, bàn phím và quyền thông báo theo Android.
 
+## Trạng thái hiện tại (13/12/2026)
+
+Nhánh `codex/ui-theme` đã làm xong cả ba phiếu bằng hệ giao diện “Vở ô li”: nền giấy ô li, chữ Fraunces + Be Vietnam Pro, component tự vẽ trong `ui/components/` thay cho nút, trường nhập và thanh điều hướng mặc định của Material 3.
+
+- Phiếu 2 (`ui/App.kt`, `ui/study/`) và phiếu 3 (`ui/quiz/`) đã nằm trên nhánh này. `StudyOverview.kt` đã bị xóa, thay bằng `TodayScreen`, `RoadmapScreen` và `ProgressScreen`.
+- Nhánh `codex/ui-learning` và `codex/ui-quiz` sẽ xung đột với các file trên. Cả nhóm cần thống nhất: rebase những phần còn giá trị lên `codex/ui-theme`, hoặc đóng hai nhánh đó.
+- Kịch bản ở mục “Ghép và nghiệm thu” đã chạy trên emulator API 35 với mock backend: sáng/tối, chữ 150%, xoay máy, tắt hiệu ứng, lộ trình 90 ngày, mất mạng khi xem giải thích, từ chối quyền thông báo. Chưa thử trên máy thật.
+
+Phần dưới giữ nguyên như bản bàn giao gốc để tham khảo.
+
 ## Trước khi chia nhánh — trưởng nhóm
 
 Cả ba nhánh bắt đầu từ cùng commit chứa form tạo lộ trình từ kỹ năng và giao diện quiz sau:
