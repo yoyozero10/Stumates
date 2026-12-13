@@ -18,7 +18,6 @@ android {
     buildTypes {
 debug { buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:3000/\"") }
     }
-    sourceSets["main"].java.srcDirs("../data", "../ui", "../workers")
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
