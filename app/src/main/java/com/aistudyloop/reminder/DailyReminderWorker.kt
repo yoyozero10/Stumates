@@ -18,7 +18,7 @@ import com.aistudyloop.StudyLoopApplication
 import com.aistudyloop.domain.model.RoadmapDay
 
 /** Posts the daily reminder when today's lesson is open and not studied yet. */
-class DailyReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+open class DailyReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val service = (applicationContext as StudyLoopApplication).container.studyLoopService
         val day = service.dayToRemind() ?: return Result.success()
