@@ -1,6 +1,18 @@
 # StudyLoop Android — bàn giao thiết kế lại giao diện
 
+Đường dẫn file Android tính từ `app/src/main/java/com/aistudyloop/` (xem [ARCHITECTURE.md](ARCHITECTURE.md)).
+
 Mục tiêu: khi mở app, người học biết hôm nay cần học gì, bắt đầu quiz ở đâu và còn bao xa tới mục tiêu. Dùng Jetpack Compose + Material 3 hiện có. Tham khảo [Apple Design Skill](https://github.com/dickwu/apple-design-skill) về thứ bậc nội dung, khoảng trắng, phản hồi và khả năng tiếp cận; giữ thao tác Back, bàn phím và quyền thông báo theo Android.
+
+## Trạng thái hiện tại (13/12/2026)
+
+Nhánh `codex/ui-theme` đã làm xong cả ba phiếu bằng hệ giao diện “Vở ô li”: nền giấy ô li, chữ Fraunces + Be Vietnam Pro, component tự vẽ trong `ui/components/` thay cho nút, trường nhập và thanh điều hướng mặc định của Material 3.
+
+- Phiếu 2 (`ui/App.kt`, `ui/study/`) và phiếu 3 (`ui/quiz/`) đã nằm trên nhánh này. `StudyOverview.kt` đã bị xóa, thay bằng `TodayScreen`, `RoadmapScreen` và `ProgressScreen`.
+- Nhánh `codex/ui-learning` và `codex/ui-quiz` sẽ xung đột với các file trên. Cả nhóm cần thống nhất: rebase những phần còn giá trị lên `codex/ui-theme`, hoặc đóng hai nhánh đó.
+- Kịch bản ở mục “Ghép và nghiệm thu” đã chạy trên emulator API 35 với mock backend: sáng/tối, chữ 150%, xoay máy, tắt hiệu ứng, lộ trình 90 ngày, mất mạng khi xem giải thích, từ chối quyền thông báo. Chưa thử trên máy thật.
+
+Phần dưới giữ nguyên như bản bàn giao gốc để tham khảo.
 
 ## Trước khi chia nhánh — trưởng nhóm
 
@@ -18,13 +30,13 @@ fun QuizScreen(
 )
 ```
 
-Đây là hợp đồng chung cho cả ba nhánh. Giữ kiểu `Feedback` của `ui/StudyViewModel.kt`. `options` giữ nguyên tiền tố A–D; `onAnswer` trả về một chữ cái. `enabled` cho phép chọn đáp án; nút Tiếp tục dựa trên việc đã có phản hồi, không phụ thuộc vào việc có được chọn đáp án nữa hay không.
+Đây là hợp đồng chung cho cả ba nhánh. Giữ kiểu `Feedback` của `ui/quiz/QuizFeedback.kt`. `options` giữ nguyên tiền tố A–D; `onAnswer` trả về một chữ cái. `enabled` cho phép chọn đáp án; nút Tiếp tục dựa trên việc đã có phản hồi, không phụ thuộc vào việc có được chọn đáp án nữa hay không.
 
 Build commit gốc bằng JDK 17: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug`. Chia sẻ cùng mã SHA cho cả nhóm. Mỗi người tạo nhánh riêng từ SHA đó. Không sửa Gradle, backend, Room, ViewModel hay file của thành viên khác trong ba PR. Nếu cần đổi hợp đồng, báo trưởng nhóm trước khi sửa.
 
 ## Phiếu 1 — Giao diện chung và khả năng tiếp cận
 
-**Nhánh:** `codex/ui-theme`. **File sở hữu:** `app/src/main/java/com/aistudyloop/MainActivity.kt`, `ui/StudyTheme.kt`.
+**Nhánh:** `codex/ui-theme`. **File sở hữu:** `MainActivity.kt`, `ui/theme/StudyTheme.kt`.
 
 1. Định nghĩa hai bảng màu sáng/tối theo cài đặt hệ thống: nền trung tính, bề mặt đọc bài, chữ chính/phụ, một màu nhấn cho hành động chính, màu phản hồi đúng/sai. Công bố bằng các vai trò chuẩn của `MaterialTheme`.
 2. Thiết lập kiểu chữ cho tiêu đề màn hình, tên bài, nội dung và nhãn. Dùng đơn vị sp; thống nhất hình dạng nút, trường nhập và nhóm nội dung. Không yêu cầu hai nhóm còn lại gọi component tự tạo.
@@ -35,7 +47,7 @@ Build commit gốc bằng JDK 17: `.\gradlew.bat :app:testDebugUnitTest :app:ass
 
 ## Phiếu 2 — Điều hướng, tạo mục tiêu và ba màn hình chính
 
-**Nhánh:** `codex/ui-learning`. **File sở hữu:** `ui/App.kt`; nếu tách màn hình, dùng `ui/GoalForm.kt`, `ui/TodayScreen.kt`, `ui/RoadmapScreen.kt`, `ui/ProgressScreen.kt`. Đây là nhóm duy nhất kết nối UI với ViewModel.
+**Nhánh:** `codex/ui-learning`. **File sở hữu:** `ui/App.kt`, `ui/study/` (`GoalForm.kt`, `StudyOverview.kt`, `StudyViewModel.kt`); màn hình mới như `TodayScreen.kt`, `RoadmapScreen.kt`, `ProgressScreen.kt` đặt trong `ui/study/`. Đây là nhóm duy nhất kết nối UI với ViewModel.
 
 1. Khi chưa có mục tiêu, hiện form tạo lộ trình. Giữ kỹ năng, trình độ, số ngày (1–90), phút/ngày (1–240); thu gọn tài liệu tùy chọn. Cho phép tạo khi không có PDF/text. Hiện lỗi cạnh trường nhập sai, báo đang tạo và ngăn gửi lặp. Khi thay mục tiêu, giữ xác nhận hiện có.
 2. Khi đã có mục tiêu, mở mặc định **Hôm nay**. Thanh điều hướng dưới có biểu tượng và nhãn cho **Hôm nay / Lộ trình / Tiến độ**. Giữ tab khi xoay máy, tránh để thanh dưới che nội dung hoặc bàn phím che nút trên form.
@@ -47,7 +59,7 @@ Build commit gốc bằng JDK 17: `.\gradlew.bat :app:testDebugUnitTest :app:ass
 
 ## Phiếu 3 — Câu hỏi, đáp án và giải thích
 
-**Nhánh:** `codex/ui-quiz`. **File sở hữu:** `ui/QuizScreen.kt`, tùy chọn `ui/QuizFeedback.kt`. Dùng chữ ký đã chốt. Mọi trạng thái đến từ tham số; component không tự gọi mạng, ghi Room, tính điểm hoặc điều hướng.
+**Nhánh:** `codex/ui-quiz`. **File sở hữu:** `ui/quiz/QuizScreen.kt`, tùy chọn `ui/quiz/QuizFeedback.kt`. Dùng chữ ký đã chốt. Mọi trạng thái đến từ tham số; component không tự gọi mạng, ghi Room, tính điểm hoặc điều hướng.
 
 1. Hiển thị một câu hỏi và bốn lựa chọn theo thứ tự A–D. Mỗi lựa chọn là một vùng chạm ít nhất 48 dp, đọc được bằng TalkBack. Cho phép nội dung dài xuống dòng và cuộn qua màn hình chứa quiz.
 2. Chạm một lựa chọn gửi đúng một chữ cái. Khi đã trả lời, khóa lựa chọn; phân biệt “Bạn chọn” và “Đáp án đúng” bằng chữ, không chỉ bằng màu. Không hiển thị đáp án đúng trước khi người học trả lời.

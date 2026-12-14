@@ -56,10 +56,10 @@
 
 ## 3. Kiến trúc kỹ thuật & Công nghệ
 
-### 3.1. Android Client (`/app`, `/data`, `/ui`, `/workers`)
+### 3.1. Android Client (`/app`, chi tiết thư mục trong [ARCHITECTURE.md](ARCHITECTURE.md))
 - **Ngôn ngữ:** Kotlin 17, Android SDK 35 (Min SDK 26).
 - **Giao diện:** Jetpack Compose + Material 3, Animation, Lifecycle Compose.
-- **Kiến trúc:** MVVM (Model - View - ViewModel) + Repository pattern.
+- **Kiến trúc:** DDD phân tầng (domain / application / data / ui) + MVVM ở tầng UI.
 - **Lưu trữ cục bộ:** Room Database (SQLite) với giao dịch (`withTransaction`) đảm bảo tính nhất quán dữ liệu.
 - **Tác vụ ngầm:** Android WorkManager (`PeriodicWorkRequest`, `CoroutineWorker`).
 - **Mạng:** Retrofit 2 + Gson Converter + OkHttpClient (timeout dài đáp ứng sinh dữ liệu AI).

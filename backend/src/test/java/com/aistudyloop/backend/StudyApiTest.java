@@ -1,5 +1,6 @@
 package com.aistudyloop.backend;
 
+import com.aistudyloop.backend.infrastructure.ai.RouterAiGateway;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -53,7 +54,7 @@ class StudyApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired MockRestServiceServer upstream;
-    @Autowired AiClient ai;
+    @Autowired RouterAiGateway ai;
 
     @TestConfiguration(proxyBeanMethods = false)
     static class RouterStub {
