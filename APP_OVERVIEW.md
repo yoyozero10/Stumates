@@ -32,16 +32,17 @@
 - Hỗ trợ học bù nếu người học bỏ lỡ ngày trước đó mà không làm hỏng tiến trình.
 - Đánh dấu hoàn thành ngày học sau khi trả lời đủ các câu hỏi trắc nghiệm của ngày đó.
 
-### 2.3. Trắc nghiệm tương tác & Giải thích AI (Quiz & AI Explanations)
-- Giao diện làm trắc nghiệm dạng thẻ (Card) trực quan.
-- Mỗi câu hỏi chỉ được trả lời một lần; trả lời đúng cộng 10 điểm.
-- **Giải thích AI thời gian thực:** Khi làm xong một câu, app gọi API `/api/explain` để AI phân tích tại sao đáp án của người dùng đúng hoặc sai dựa trên ngữ cảnh bài học. Nếu mất mạng, hệ thống tự động fallback dùng lời giải thích lưu cục bộ.
+### 2.3. Trắc nghiệm tương tác, Tổng kết ngày & Sổ câu sai (Quiz & Mistake Review)
+- Màn hình làm quiz toàn màn hình (`QuizFlowScreen`) theo phong cách **Vở ô li (Notebook Design System)** kèm thanh tiến độ câu hỏi (`MarkerProgressBar`) hỗ trợ TalkBack và `ReduceMotion`.
+- Mỗi câu hỏi chỉ được trả lời một lần (có guard chống bấm nhanh hai lần); trả lời đúng cộng 10 điểm.
+- **Giải thích AI thời gian thực:** Khi làm sai, app hiện ngay giải thích đã lưu, gọi API `/api/explain` để AI giải thích chi tiết theo ngữ cảnh bài học, và tự fallback ngoại tuyến nếu mất mạng.
+- **Tổng kết cuối ngày & Sổ câu sai:** Hiển thị điểm kiếm được trong ngày, % chính xác và danh sách câu làm sai để ôn ngay trước khi hoàn thành ngày; hỗ trợ lọc `Tất cả / Câu sai` trong chi tiết từng ngày ở tab **Lộ trình** và modal **Sổ câu sai** xuyên suốt các ngày trên tab **Tiến độ**.
 
-### 2.4. Động lực học tập & Chuỗi Streak (Gamification)
-- **Streak:** Tính toán chuỗi ngày học liên tục an toàn theo ngày lịch địa phương (chống gian lận đổi múi giờ / DST-safe).
-- Bỏ lỡ 1 ngày sẽ reset chuỗi streak về 1 khi học lại.
-- Học bù nhiều ngày trong 1 ngày chỉ tính tăng streak 1 lần cho ngày hôm đó.
-- Thống kê tổng điểm tích lũy và số ngày đã hoàn thành.
+### 2.4. Động lực học tập, Gợi ý mỗi ngày & Chuỗi Streak (Gamification)
+- **Streak:** Tính toán chuỗi ngày học liên tục an toàn theo ngày lịch địa phương (chống gian lận đổi múi giờ / DST-safe) với con dấu Streak trên tab **Hôm nay** và bảng nhiệt tiến độ trên tab **Tiến độ**.
+- **Gợi ý theo ngữ cảnh (`TodayInsights`):** Nhắc học bù linh hoạt khi trễ lịch, chúc mừng cột mốc streak (3/7/14/30 ngày) và gợi ý mở Sổ câu sai khi có câu cần ôn lại.
+- Bỏ lỡ 1 ngày sẽ reset chuỗi streak về 1 khi học lại; học bù nhiều ngày trong 1 ngày chỉ tính tăng streak 1 lần cho ngày hôm đó.
+- Thống kê tổng điểm tích lũy, tỉ lệ chính xác, ngày dự kiến hoàn thành và số ngày đã xong.
 
 ### 2.5. Nhắc học tự động (Daily Notifications)
 - Tích hợp `WorkManager` lập lịch chạy ngầm chu kỳ 24 giờ.
