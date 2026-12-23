@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -86,6 +87,23 @@ fun TodayScreen(
                 InkButton("Tạo mục tiêu mới", onClick = onNewGoal, enabled = !busy)
             }
         }
+        val insight = remember(progress, today) { todayInsight(progress, today) }
+        insight?.let { InsightCard(it) }
+    }
+}
+
+@Composable
+private fun InsightCard(insight: TodayInsight) {
+    val colors = NotebookTheme.colors
+    val type = NotebookTheme.type
+    val accent = when (insight.tone) {
+        InsightTone.Positive -> colors.greenPen
+        InsightTone.Attention -> colors.redPen
+        InsightTone.Neutral -> colors.inkMuted
+    }
+    TagCard(borderColor = colors.outline, contentPadding = 14.dp) {
+        Text(insight.label, style = type.eyebrow, color = accent)
+        Text(insight.detail, style = type.body, color = colors.ink, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
