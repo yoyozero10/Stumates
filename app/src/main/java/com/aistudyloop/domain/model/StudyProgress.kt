@@ -4,6 +4,9 @@ import java.time.LocalDate
 
 const val POINTS_PER_CORRECT_ANSWER = 10
 
+/** Wrongly answered quizzes belonging to one roadmap day, used for mistake review. */
+data class DayMistakes(val day: RoadmapDay, val quizzes: List<Quiz>)
+
 /**
  * Aggregate of everything the learner has: the goal, its roadmap and quizzes.
  * All rules about which day is open, scoring and completion live here.
@@ -27,6 +30,15 @@ data class StudyProgress(
 
     /** The highest completed day, i.e. the one studied most recently. */
     val lastCompletedDay: RoadmapDay? get() = days.lastOrNull { it.isCompleted }
+
+    /** Total number of quizzes answered incorrectly across the entire plan. */
+    val mistakeCount: Int get() = quizzes.count { it.isCorrect == false }
+
+    /** Groups wrongly answered quizzes by roadmap day order, omitting days with zero mistakes. */
+    fun mistakesByDay(): List<DayMistakes> = days.mapNotNull { day ->
+        val wrong = quizzesFor(day.dayNumber).filter { it.isCorrect == false }
+        if (wrong.isEmpty()) null else DayMistakes(day, wrong)
+    }
 
     fun quizzesFor(dayNumber: Int): List<Quiz> = quizzes.filter { it.dayNumber == dayNumber }
 
