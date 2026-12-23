@@ -27,6 +27,7 @@ import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.domain.model.RoadmapDay
 import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.components.InkTextButton
+import com.aistudyloop.ui.components.MarkerProgressBar
 import com.aistudyloop.ui.components.NotebookIcons
 import com.aistudyloop.ui.components.TagCard
 import com.aistudyloop.ui.theme.NotebookTheme
@@ -50,6 +51,7 @@ fun QuizFlowScreen(
     BackHandler(onBack = onClose)
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
+    val summary = quizSummary(quizzes)
     val current = feedback?.quiz ?: quizzes.firstOrNull { !it.isAnswered }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -60,6 +62,13 @@ fun QuizFlowScreen(
             val position = current?.let { "Câu ${quizzes.indexOf(it) + 1} / ${quizzes.size}" } ?: "Ngày ${day.dayNumber} · Quiz"
             Text(position, Modifier.weight(1f).semantics { heading() }, style = type.bodyStrong, color = colors.ink)
             Text("+$POINTS_PER_CORRECT_ANSWER mỗi câu đúng", style = type.label, color = colors.inkMuted)
+        }
+        if (summary.total > 0) {
+            MarkerProgressBar(
+                progress = summary.progress,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                contentDescription = "Đã trả lời ${summary.answered} trên ${summary.total} câu",
+            )
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
