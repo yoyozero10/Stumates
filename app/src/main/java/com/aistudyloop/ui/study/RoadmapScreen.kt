@@ -1,10 +1,15 @@
 package com.aistudyloop.ui.study
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -20,8 +25,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,10 +94,20 @@ private fun DayDetailSheet(day: RoadmapDay, quizzes: List<Quiz>, onDismiss: () -
                     Text(task, style = type.body, color = colors.ink)
                 }
             }
+            val mistakeCount = quizzes.count { it.isCorrect == false }
+            var filter by rememberSaveable(day.dayNumber) { mutableStateOf(DayQuizFilter.All) }
+            val visibleQuizzes = remember(quizzes, filter) { filterDayQuizzes(quizzes, filter) }
             Text("Đúng ${quizzes.count { it.isCorrect == true }}/${quizzes.size} câu", style = type.bodyStrong, color = colors.ink, modifier = Modifier.padding(top = 8.dp))
-            quizzes.forEachIndexed { index, quiz ->
+            if (mistakeCount > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DayFilterPill("Tất cả (${quizzes.size})", selected = filter == DayQuizFilter.All) { filter = DayQuizFilter.All }
+                    DayFilterPill("Câu sai ($mistakeCount)", selected = filter == DayQuizFilter.MistakesOnly) { filter = DayQuizFilter.MistakesOnly }
+                }
+            }
+            visibleQuizzes.forEach { quiz ->
+                val number = quizzes.indexOfFirst { it.id == quiz.id } + 1
                 Column(Modifier.padding(top = 4.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Câu ${index + 1}. ${quiz.question}", style = type.bodyStrong, color = colors.ink)
+                    Text("Câu $number. ${quiz.question}", style = type.bodyStrong, color = colors.ink)
                     val choice = quiz.userAnswer
                     if (choice == null) {
                         Text("Chưa trả lời", style = type.label, color = colors.inkMuted)
@@ -103,5 +122,23 @@ private fun DayDetailSheet(day: RoadmapDay, quizzes: List<Quiz>, onDismiss: () -
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DayFilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = NotebookTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier.heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) colors.ink else colors.paper)
+            .border(1.5.dp, if (selected) colors.ink else colors.outline, shape)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = NotebookTheme.type.label, color = if (selected) colors.paper else colors.ink)
     }
 }
