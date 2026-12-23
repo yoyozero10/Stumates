@@ -32,3 +32,14 @@ fun quizSummary(quizzes: List<Quiz>): QuizSummary {
         mistakes = quizzes.filter { it.isCorrect == false },
     )
 }
+
+/** Keeps pending [feedback] on screen until dismissed; otherwise picks the first unanswered quiz. */
+fun activeQuiz(quizzes: List<Quiz>, feedback: Feedback?): Quiz? =
+    feedback?.quiz ?: quizzes.firstOrNull { !it.isAnswered }
+
+/** Formats the header position by quiz id so pending feedback never flickers to "Câu 0 / N". */
+fun quizHeaderPosition(dayNumber: Int, quizzes: List<Quiz>, current: Quiz?): String {
+    if (current == null) return "Ngày $dayNumber · Quiz"
+    val index = quizzes.indexOfFirst { it.id == current.id }
+    return if (index >= 0) "Câu ${index + 1} / ${quizzes.size}" else "Ngày $dayNumber · Quiz"
+}

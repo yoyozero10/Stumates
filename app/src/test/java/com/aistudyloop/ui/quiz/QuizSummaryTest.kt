@@ -4,6 +4,7 @@ import com.aistudyloop.domain.model.AnswerLabel
 import com.aistudyloop.domain.model.POINTS_PER_CORRECT_ANSWER
 import com.aistudyloop.domain.model.Quiz
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,5 +73,21 @@ class QuizSummaryTest {
         assertEquals(1, summary.correct)
         assertEquals(33, summary.accuracyPercent)
         assertEquals(listOf(10, 12), summary.mistakes.map { it.id })
+    }
+
+    @Test fun activeQuizAndHeaderPositionMatchByIdEvenBeforeListUpdates() {
+        val q1 = sampleQuiz(1, AnswerLabel.A, AnswerLabel.A)
+        val q2Unanswered = sampleQuiz(2, AnswerLabel.B, null)
+        val q2Answered = q2Unanswered.copy(userAnswer = AnswerLabel.C)
+        val quizzes = listOf(q1, q2Unanswered)
+
+        val pendingFeedback = Feedback(q2Answered, "Giải thích", loading = true)
+        val active = activeQuiz(quizzes, pendingFeedback)
+        assertEquals(q2Answered, active)
+        assertEquals("Câu 2 / 2", quizHeaderPosition(3, quizzes, active))
+
+        assertEquals(q2Unanswered, activeQuiz(quizzes, feedback = null))
+        assertNull(activeQuiz(listOf(q1, q2Answered), feedback = null))
+        assertEquals("Ngày 3 · Quiz", quizHeaderPosition(3, listOf(q1, q2Answered), current = null))
     }
 }

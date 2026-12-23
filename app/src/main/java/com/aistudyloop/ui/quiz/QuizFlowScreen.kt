@@ -52,14 +52,14 @@ fun QuizFlowScreen(
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val summary = quizSummary(quizzes)
-    val current = feedback?.quiz ?: quizzes.firstOrNull { !it.isAnswered }
+    val current = activeQuiz(quizzes, feedback)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) { Icon(NotebookIcons.Close, contentDescription = "Đóng quiz", tint = colors.ink, modifier = Modifier.size(22.dp)) }
-            val position = current?.let { "Câu ${quizzes.indexOf(it) + 1} / ${quizzes.size}" } ?: "Ngày ${day.dayNumber} · Quiz"
+            val position = quizHeaderPosition(day.dayNumber, quizzes, current)
             Text(position, Modifier.weight(1f).semantics { heading() }, style = type.bodyStrong, color = colors.ink)
             Text("+$POINTS_PER_CORRECT_ANSWER mỗi câu đúng", style = type.label, color = colors.inkMuted)
         }
