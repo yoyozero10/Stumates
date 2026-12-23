@@ -80,15 +80,61 @@ fun QuizFlowScreen(
                         onAnswer = { onAnswer(current, it) }, onNext = onNext)
                 }
             } else {
-                val correct = quizzes.count { it.isCorrect == true }
-                TagCard(Modifier.padding(top = 12.dp), tape = true) {
-                    Text("XONG QUIZ · NGÀY ${day.dayNumber}", style = type.eyebrow, color = colors.inkMuted)
-                    Text("Đúng $correct/${quizzes.size} câu", style = type.title, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
-                    Text(day.topic, style = type.body, color = colors.inkMuted)
-                }
-                InkButton("Hoàn thành ngày ${day.dayNumber}", onClick = onCompleteDay, enabled = !busy)
-                InkTextButton("Về Hôm nay", onClick = onClose)
+                QuizDaySummary(day, summary, busy, onCompleteDay, onClose)
             }
         }
     }
+}
+
+@Composable
+private fun QuizDaySummary(
+    day: RoadmapDay,
+    summary: QuizSummary,
+    busy: Boolean,
+    onCompleteDay: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val colors = NotebookTheme.colors
+    val type = NotebookTheme.type
+    TagCard(Modifier.padding(top = 12.dp), tape = true) {
+        Text("XONG QUIZ · NGÀY ${day.dayNumber}", style = type.eyebrow, color = colors.inkMuted)
+        Text("Đúng ${summary.correct}/${summary.total} câu", style = type.title, color = colors.ink, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+        Text(
+            "+${summary.pointsEarned} điểm · ${summary.accuracyPercent}% chính xác",
+            style = type.bodyStrong,
+            color = if (summary.mistakes.isEmpty() && summary.total > 0) colors.greenPen else colors.ink,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Text(day.topic, style = type.body, color = colors.inkMuted, modifier = Modifier.padding(top = 4.dp))
+        if (summary.mistakes.isEmpty() && summary.total > 0) {
+            Text(
+                "Xuất sắc! Bạn trả lời đúng toàn bộ câu hỏi hôm nay.",
+                style = type.label,
+                color = colors.greenPen,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+    if (summary.mistakes.isNotEmpty()) {
+        Text(
+            "CẦN ÔN LẠI (${summary.mistakes.size} CÂU)",
+            style = type.eyebrow,
+            color = colors.redPen,
+            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+        )
+        summary.mistakes.forEach { quiz ->
+            TagCard(borderColor = colors.outline) {
+                Text(quiz.question, style = type.bodyStrong, color = colors.ink)
+                Text(
+                    "Bạn chọn ${quiz.userAnswer?.name ?: "—"} · Đáp án đúng ${quiz.answer.name}",
+                    style = type.label,
+                    color = colors.redPen,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(quiz.explanation, style = type.body, color = colors.inkMuted, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+    }
+    InkButton("Hoàn thành ngày ${day.dayNumber}", onClick = onCompleteDay, enabled = !busy)
+    InkTextButton("Về Hôm nay", onClick = onClose)
 }
