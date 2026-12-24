@@ -1,32 +1,22 @@
 package com.aistudyloop.ui.study
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aistudyloop.domain.model.StudyProgress
-import com.aistudyloop.ui.components.InkButton
-import com.aistudyloop.ui.components.MarkerText
-import com.aistudyloop.ui.components.NotebookIcons
-import com.aistudyloop.ui.components.StreakStamp
-import com.aistudyloop.ui.components.TagCard
-import com.aistudyloop.ui.components.TickBox
-import com.aistudyloop.ui.components.TickState
-import com.aistudyloop.ui.components.isLargeFontScale
+import com.aistudyloop.ui.components.*
 import com.aistudyloop.ui.theme.NotebookTheme
 import java.time.LocalDate
 
@@ -39,52 +29,51 @@ fun TodayScreen(
     busy: Boolean,
     streakBumped: Boolean,
     onOpenQuiz: () -> Unit,
+    onRoadmap: () -> Unit,
+    onProgress: () -> Unit,
+    onReview: (ReviewMode) -> Unit,
     onCompleteDay: () -> Unit,
     onNewGoal: () -> Unit,
 ) {
     val goal = progress.goal ?: return
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        val headline = when (status) {
-            is TodayStatus.Study -> "Ngày ${status.day.dayNumber}"
-            is TodayStatus.DoneForToday -> status.doneDay?.let { "Xong ngày ${it.dayNumber}" } ?: "Hôm nay đã học xong"
-            TodayStatus.Finished -> "Xong lộ trình"
-        }
-        val header: @Composable (Modifier) -> Unit = { modifier ->
-            Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val dateLine = "${today.vietnameseWeekday()} ${today.format(DayMonth)} · ${goal.aim}"
-                Text(
-                    dateLine,
-                    style = NotebookTheme.type.label,
-                    color = NotebookTheme.colors.inkMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { contentDescription = dateLine },
-                )
-                MarkerText(headline, NotebookTheme.type.display, Modifier.semantics { heading() })
-                Text("trong ${progress.days.size} ngày · ${progress.score} điểm", style = NotebookTheme.type.label, color = NotebookTheme.colors.inkMuted)
+        val colors = NotebookTheme.colors
+        val type = NotebookTheme.type
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${today.vietnameseWeekday()}, ${today.format(DayMonth)}", style = type.label, color = colors.inkMuted)
+                Text("Hôm nay", style = type.display, color = colors.ink, modifier = Modifier.semantics { heading() })
             }
+            StreakStamp(goal.currentStreak(today), animateBump = streakBumped)
         }
-        val stamp = goal.currentStreak(today)
-        if (isLargeFontScale()) {
-            header(Modifier)
-            StreakStamp(stamp, animateBump = streakBumped)
-        } else Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            header(Modifier.weight(1f))
-            StreakStamp(stamp, animateBump = streakBumped)
+        Box(Modifier.clickable(role = Role.Button, onClickLabel = "Xem lộ trình", onClick = onRoadmap)) {
+            CourseBanner(progress)
         }
+        ReviewShortcuts(onReview)
         when (status) {
             is TodayStatus.Study -> StudyCard(status, busy, onOpenQuiz, onCompleteDay)
-            is TodayStatus.DoneForToday -> DoneForTodayCard(status)
+            is TodayStatus.BeforeStart -> BeforeStartCard(status)
             TodayStatus.Finished -> {
-                TagCard(tape = true) {
+                TagCard() {
                     Text("Bạn đã hoàn thành lộ trình!", style = NotebookTheme.type.title, color = NotebookTheme.colors.ink)
                     Text("${progress.completedDays} ngày · ${progress.score} điểm", style = NotebookTheme.type.body, color = NotebookTheme.colors.inkMuted)
                 }
-                InkButton("Tạo mục tiêu mới", onClick = onNewGoal, enabled = !busy)
+                InkButton("Ôn lại bài học", onClick = { onReview(ReviewMode.Library) })
+                InkTextButton("Tạo mục tiêu mới", onClick = onNewGoal, enabled = !busy)
             }
+        }
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onProgress).heightIn(min = 52.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(NotebookIcons.Star, null, tint = colors.accent, modifier = Modifier.size(19.dp))
+            Text("${progress.score} điểm", style = type.bodyStrong, color = colors.ink)
+            Spacer(Modifier.weight(1f))
+            Text("Xem thống kê", style = type.label, color = colors.accent)
+            Icon(NotebookIcons.Arrow, null, tint = colors.accent, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -94,42 +83,45 @@ private fun StudyCard(status: TodayStatus.Study, busy: Boolean, onOpenQuiz: () -
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val stats = status.stats
-    TagCard(tape = true) {
-        Text("BÀI HÔM NAY", style = type.eyebrow, color = colors.inkMuted)
-        Text(status.day.topic, style = type.title, color = colors.ink, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            status.day.tasks.forEach { task ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("–", style = type.bodyStrong, color = colors.ink)
-                    Text(task, style = type.body, color = colors.ink)
-                }
+    val action = when (status.action) {
+        TodayAction.StartQuiz -> if (status.day.dayNumber > 1) "Học tiếp · Ngày ${status.day.dayNumber}" else "Làm quiz"
+        TodayAction.ContinueQuiz -> "Học tiếp · Ngày ${status.day.dayNumber}"
+        TodayAction.CompleteDay -> "Hoàn thành ngày ${status.day.dayNumber}"
+    }
+    TagCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(40.dp).background(colors.highlight, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Icon(NotebookIcons.Book, null, tint = colors.accent, modifier = Modifier.size(21.dp))
             }
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TickBox(if (stats.total > 0 && stats.answered == stats.total) TickState.Checked else TickState.Empty)
-                Text("Quiz · ${stats.answered}/${stats.total} câu", style = type.bodyStrong, color = colors.ink)
+            Column(Modifier.weight(1f)) {
+                Text(if (status.studiedToday) "BÀI TIẾP THEO" else "BÀI HÔM NAY", style = type.eyebrow, color = colors.accent)
+                Text("Ngày ${status.day.dayNumber}", style = type.bodyStrong, color = colors.ink)
+            }
+            Text("${stats.answered}/${stats.total} câu", style = type.label, color = colors.inkMuted)
+        }
+        Text(status.day.topic, style = type.title, color = colors.ink, modifier = Modifier.padding(vertical = 14.dp))
+        InkButton(action, onClick = if (status.action == TodayAction.CompleteDay) onCompleteDay else onOpenQuiz,
+            enabled = !busy && stats.total > 0)
+        status.day.tasks.forEach { task ->
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.padding(top = 8.dp).size(6.dp).background(colors.accent, RoundedCornerShape(3.dp)))
+                Text(task, style = type.body, color = colors.inkMuted)
             }
         }
-    }
-    when (status.action) {
-        TodayAction.StartQuiz -> InkButton("Làm quiz", onClick = onOpenQuiz, enabled = !busy && stats.total > 0)
-        TodayAction.ContinueQuiz -> InkButton("Tiếp tục quiz", onClick = onOpenQuiz, enabled = !busy)
-        TodayAction.CompleteDay -> InkButton("Hoàn thành ngày ${status.day.dayNumber}", onClick = onCompleteDay, enabled = !busy)
     }
     status.next?.let { next ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(NotebookIcons.Lock, contentDescription = null, tint = colors.inkMuted, modifier = Modifier.size(18.dp))
-            val opens = status.nextOpensOn?.let { " · mở ${it.format(DayMonth)}" }.orEmpty()
-            Text("Tiếp theo · ${next.topic}$opens", style = type.label, color = colors.inkMuted)
+            Text("Tiếp theo · ${next.topic}", style = type.label, color = colors.inkMuted)
         }
     }
 }
 
 @Composable
-private fun DoneForTodayCard(status: TodayStatus.DoneForToday) {
+private fun BeforeStartCard(status: TodayStatus.BeforeStart) {
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
-    TagCard(tape = true) {
-        Text("HÔM NAY ĐÃ HỌC XONG", style = type.eyebrow, color = colors.greenPen)
+    TagCard() {
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             Icon(NotebookIcons.Lock, contentDescription = null, tint = colors.ink, modifier = Modifier.size(20.dp))
             Text(

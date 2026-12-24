@@ -1,6 +1,14 @@
 package com.aistudyloop.ui.quiz
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +23,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -29,6 +42,7 @@ import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.components.InkTextButton
 import com.aistudyloop.ui.components.NotebookIcons
 import com.aistudyloop.ui.components.TagCard
+import com.aistudyloop.ui.theme.LocalReduceMotion
 import com.aistudyloop.ui.theme.NotebookTheme
 
 /**
@@ -50,36 +64,80 @@ fun QuizFlowScreen(
     BackHandler(onBack = onClose)
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
+    val reduceMotion = LocalReduceMotion.current
     val current = feedback?.quiz ?: quizzes.firstOrNull { !it.isAnswered }
+    val answered = quizzes.filter { it.isAnswered }
+    val combo = answered.takeLastWhile { it.isCorrect == true }.size
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) { Icon(NotebookIcons.Close, contentDescription = "Đóng quiz", tint = colors.ink, modifier = Modifier.size(22.dp)) }
-            val position = current?.let { "Câu ${quizzes.indexOf(it) + 1} / ${quizzes.size}" } ?: "Ngày ${day.dayNumber} · Quiz"
+            val position = current?.let { quiz -> "Câu ${quizzes.indexOfFirst { it.id == quiz.id } + 1} / ${quizzes.size}" }
+                ?: "Ngày ${day.dayNumber} · Quiz"
             Text(position, Modifier.weight(1f).semantics { heading() }, style = type.bodyStrong, color = colors.ink)
             Text("+$POINTS_PER_CORRECT_ANSWER mỗi câu đúng", style = type.label, color = colors.inkMuted)
         }
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (current != null) {
-                key(current.id) {
-                    QuizScreen(current.question, current.options, feedback, enabled = !busy && feedback == null,
-                        onAnswer = { onAnswer(current, it) }, onNext = onNext)
+        QuizProgress(answered.size, quizzes.size, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        key(current?.id) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (current != null) {
+                    if (combo >= 2) Text("$combo câu đúng liên tiếp", style = type.label, color = colors.greenPen)
+                    val entrance = remember { MutableTransitionState(reduceMotion).apply { targetState = true } }
+                    AnimatedVisibility(
+                        visibleState = entrance,
+                        enter = if (reduceMotion) EnterTransition.None else fadeIn() + slideInVertically { it / 20 },
+                    ) {
+                        QuizScreen(current.question, current.options, feedback, enabled = !busy && feedback == null,
+                            onAnswer = { onAnswer(current, it) }, onNext = onNext)
+                    }
+                } else {
+                    QuizSummary(day, quizzes, busy, onCompleteDay, onClose)
                 }
-            } else {
-                val correct = quizzes.count { it.isCorrect == true }
-                TagCard(Modifier.padding(top = 12.dp), tape = true) {
-                    Text("XONG QUIZ · NGÀY ${day.dayNumber}", style = type.eyebrow, color = colors.inkMuted)
-                    Text("Đúng $correct/${quizzes.size} câu", style = type.title, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
-                    Text(day.topic, style = type.body, color = colors.inkMuted)
-                }
-                InkButton("Hoàn thành ngày ${day.dayNumber}", onClick = onCompleteDay, enabled = !busy)
-                InkTextButton("Về Hôm nay", onClick = onClose)
             }
         }
     }
+}
+
+@Composable
+private fun QuizSummary(day: RoadmapDay, quizzes: List<Quiz>, busy: Boolean, onComplete: () -> Unit, onClose: () -> Unit) {
+    val colors = NotebookTheme.colors
+    val type = NotebookTheme.type
+    val reduceMotion = LocalReduceMotion.current
+    val correct = quizzes.count { it.isCorrect == true }
+    val mistakes = quizzes.filter { it.isCorrect == false }
+    var showMistakes by rememberSaveable { mutableStateOf(false) }
+    QuizCelebration()
+    TagCard(Modifier.padding(top = 8.dp)) {
+        Text(day.topic, style = type.label, color = colors.inkMuted)
+        Text("Đúng $correct/${quizzes.size} câu", style = type.title, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
+        Text("+${correct * POINTS_PER_CORRECT_ANSWER} điểm", style = type.bodyStrong, color = colors.greenPen)
+    }
+    if (mistakes.isNotEmpty()) {
+        InkTextButton(
+            if (showMistakes) "Ẩn câu sai" else "Xem lại ${mistakes.size} câu sai",
+            onClick = { showMistakes = !showMistakes },
+        )
+        AnimatedVisibility(
+            visible = showMistakes,
+            enter = if (reduceMotion) EnterTransition.None else expandVertically(),
+            exit = if (reduceMotion) ExitTransition.None else shrinkVertically(),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                mistakes.forEach { quiz ->
+                    TagCard(borderColor = colors.outline) {
+                        Text(quiz.question, style = type.bodyStrong, color = colors.ink)
+                        Text("Bạn chọn ${quiz.userAnswer} · Đáp án đúng ${quiz.answer}", style = type.label, color = colors.inkMuted)
+                        Text(quiz.explanation, style = type.body, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+        }
+    }
+    InkButton("Hoàn thành ngày ${day.dayNumber}", onClick = onComplete, enabled = !busy)
+    InkTextButton("Về Hôm nay", onClick = onClose)
 }

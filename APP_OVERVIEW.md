@@ -28,7 +28,7 @@
 - **Tính toàn vẹn:** Chỉ thay thế lộ trình cũ khi dữ liệu lộ trình mới được sinh thành công và xác thực hợp lệ toàn bộ (atomic replacement).
 
 ### 2.2. Học tập theo chu kỳ từng ngày (Daily Loop)
-- Mở khóa bài học theo ngày lịch thực tế (Calendar Date) tính từ ngày bắt đầu.
+- Mở khóa bài tiếp theo ngay khi hoàn thành bài hiện tại. Có thể học nhiều bài trong một ngày thực tế.
 - Hỗ trợ học bù nếu người học bỏ lỡ ngày trước đó mà không làm hỏng tiến trình.
 - Đánh dấu hoàn thành ngày học sau khi trả lời đủ các câu hỏi trắc nghiệm của ngày đó.
 

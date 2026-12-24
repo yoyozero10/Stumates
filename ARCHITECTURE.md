@@ -15,7 +15,7 @@ ui / reminder / api  →  application  →  domain  ←  data / infrastructure
 | Mục tiêu (Goal) | Kỹ năng đang học, ngày bắt đầu, streak. Chỉ có một | `Goal` |
 | Lộ trình (Roadmap) | Danh sách ngày học, đánh số từ 1 | `RoadmapDay` |
 | Ngày đang học (Active day) | Ngày đầu tiên chưa hoàn thành | `StudyProgress.activeDay` |
-| Mở khóa (Unlocked) | Ngày N mở sau ngày bắt đầu N − 1 ngày lịch; ngày lỡ vẫn học bù được | `isDayUnlocked` |
+| Mở khóa (Unlocked) | Sau khi lộ trình bắt đầu, bài đầu tiên chưa hoàn thành luôn mở | `StudyProgress.isActiveDayUnlocked` |
 | Quiz | Câu hỏi 4 lựa chọn A–D, trả lời một lần, đúng được 10 điểm | `Quiz`, `AnswerLabel` |
 | Streak | Số ngày lịch liên tiếp có hoàn thành bài; bỏ một ngày thì về 0 | `nextStreak`, `Goal.currentStreak` |
 | Kế hoạch mới (Study plan) | Lộ trình AI vừa tạo, phải hợp lệ mới được thay lộ trình cũ | `StudyPlan.validate` |

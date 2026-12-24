@@ -3,7 +3,6 @@ package com.aistudyloop.ui.study
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class DayNodesTest {
     @Test fun nodesFollowProgress() {
@@ -13,14 +12,11 @@ class DayNodesTest {
         assertNull((nodes[1] as DayNode.Current).opensOn)
     }
 
-    @Test fun currentDayLockedByDateShowsOpenDate() =
-        assertEquals(LocalDate.of(2026, 12, 2), (dayNodes(plan(3, done = 1, lastActive = START), START)[1] as DayNode.Current).opensOn)
+    @Test fun nextLessonIsCurrentTheSameDate() =
+        assertNull((dayNodes(plan(3, done = 1, lastActive = START), START)[1] as DayNode.Current).opensOn)
 
-    @Test fun behindScheduleShowsAfterPreviousDay() =
-        assertNull((dayNodes(plan(3), START.plusDays(10))[2] as DayNode.Upcoming).opensOn)
-
-    @Test fun futureDayShowsOpenDate() =
-        assertEquals(LocalDate.of(2026, 12, 2), (dayNodes(plan(3), START)[1] as DayNode.Upcoming).opensOn)
+    @Test fun currentLessonWaitsIfTheClockIsBeforePlanStart() =
+        assertEquals(START, (dayNodes(plan(3), START.minusDays(1))[0] as DayNode.Current).opensOn)
 
     @Test fun noGoalHasNoNodes() = assertEquals(emptyList<DayNode>(), dayNodes(com.aistudyloop.domain.model.StudyProgress(), START))
 }

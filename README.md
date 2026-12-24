@@ -50,7 +50,7 @@ Debug mặc định gọi `http://127.0.0.1:3000/` trên điện thoại qua USB
 
 1. Nhập mục tiêu, số ngày; dán text hoặc chọn PDF/text UTF-8 bằng trình chọn file Android.
 2. Tạo lộ trình. Chỉ có một mục tiêu đang học. Thay thế cần xác nhận; chỉ xóa lộ trình cũ trong transaction sau khi kết quả mới đã được kiểm tra.
-3. Học ngày đầu chưa hoàn thành, mở theo lịch tính từ ngày bắt đầu. Ngày bỏ lỡ vẫn học bù được. Quiz lưu ngay từng đáp án, mỗi câu được trả lời một lần, đúng nhận 10 điểm.
+3. Học bài đầu tiên chưa hoàn thành. Khi hoàn thành, bài kế tiếp mở ngay để bạn học vượt. Streak chỉ tăng một lần mỗi ngày thực tế. Quiz lưu ngay từng đáp án, mỗi câu được trả lời một lần, đúng nhận 10 điểm.
 4. Sai gọi AI giải thích; mất mạng dùng giải thích đã lưu. Bấm Tiếp tục rồi Hoàn thành ngày để cập nhật tiến độ và streak. Nhiều ngày học bù trong một ngày chỉ tăng streak một lần. Bỏ một ngày làm streak bắt đầu lại.
 5. Bật nhắc học và cấp quyền trên Android 13+. WorkManager nhắc khoảng 20:00; Android có thể trì hoãn vì tiết kiệm pin. Không nhắc khi đã hoàn thành hôm nay hoặc xong toàn bộ lộ trình.
 

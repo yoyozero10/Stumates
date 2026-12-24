@@ -15,9 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.components.MarkerProgressBar
@@ -51,8 +49,8 @@ fun QuizFeedbackCard(result: Feedback, onNext: () -> Unit) {
                 Text(bodyText, style = type.bodyStrong, color = colors.greenPen)
             }
         } else {
-            Text("Gần đúng rồi!", style = type.bodyStrong.copy(fontStyle = FontStyle.Italic, fontSize = 17.sp), color = colors.redPen)
-            TagCard(borderColor = colors.outline) {
+            Text("Chưa chính xác", style = type.bodyStrong, color = colors.redPen)
+            TagCard(borderColor = colors.redPen.copy(alpha = 0.35f)) {
                 Text("Bạn chọn $userChoice • Đáp án đúng ${result.quiz.answer.name}", style = type.label, color = colors.inkMuted)
                 Text(bodyText, style = type.body, color = colors.ink, modifier = Modifier.padding(top = 4.dp))
                 if (result.loading) Row(

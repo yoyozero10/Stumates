@@ -47,6 +47,20 @@ class StudyProgressTest {
         assertNull("Not the active day: nothing to do", done.completeDay(2, start))
     }
 
+    @Test fun completingOneLessonOpensTheNextOnTheSameDateWithoutIncreasingStreak() {
+        val firstLessonAnswered = progress.copy(quizzes = listOf(quiz(1, 1, AnswerLabel.A), quiz(2, 1, AnswerLabel.B), quiz(3, 2)))
+        val afterFirst = firstLessonAnswered.copy(
+            goal = firstLessonAnswered.completeDay(1, start),
+            days = listOf(progress.days[0].copy(isCompleted = true), progress.days[1]),
+        )
+
+        assertTrue(afterFirst.isActiveDayUnlocked(start))
+        assertFalse(afterFirst.needsReminder(start))
+        val secondAnswer = afterFirst.answer(3, AnswerLabel.A, start)
+        val afterSecond = afterFirst.copy(quizzes = afterFirst.quizzes.dropLast(1) + secondAnswer)
+        assertEquals(afterFirst.goal, afterSecond.completeDay(2, start))
+    }
+
     @Test fun scoreActiveDayAndReminder() {
         val done = progress.copy(quizzes = listOf(quiz(1, 1, AnswerLabel.A), quiz(2, 1, AnswerLabel.B), quiz(3, 2)))
         assertEquals(10, done.score)
