@@ -64,7 +64,21 @@ fun ProgressScreen(progress: StudyProgress, today: LocalDate, reminderMessage: S
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text("Tiến độ", style = type.title.copy(fontSize = 30.sp, lineHeight = 36.sp), color = colors.ink, modifier = Modifier.semantics { heading() })
+        val accuracy = progress.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"
+        val tiles = listOf(
+            Triple("${goal.currentStreak(today)}", "ngày liên tục", colors.redPen),
+            Triple("${progress.score}", "điểm", colors.accent),
+            Triple(accuracy, "trả lời đúng", colors.greenPen),
+            Triple("${progress.completedDays}/${progress.days.size}", "ngày đã xong", colors.ink),
+        )
+        if (isLargeFontScale()) tiles.forEach { (value, label, color) -> StatTile(value, label, color, Modifier.fillMaxWidth()) }
+        else tiles.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (value, label, color) -> StatTile(value, label, color, Modifier.weight(1f)) }
+            }
+        }
         TagCard {
+            Text("Kết quả từng bài", style = type.bodyStrong, color = colors.ink, modifier = Modifier.padding(bottom = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${progress.days.size} NGÀY", style = type.eyebrow, color = colors.inkMuted, modifier = Modifier.weight(1f))
                 Text(goal.aim, style = type.label, color = colors.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(2f))
@@ -79,24 +93,11 @@ fun ProgressScreen(progress: StudyProgress, today: LocalDate, reminderMessage: S
             }
             Legend(Modifier.padding(top = 12.dp))
         }
-        val accuracy = progress.accuracy?.let { "${(it * 100).roundToInt()}%" } ?: "—"
-        val tiles = listOf(
-            Triple("${goal.currentStreak(today)}", "ngày liên tục", colors.redPen),
-            Triple("${progress.score}", "điểm", colors.ink),
-            Triple(accuracy, "trả lời đúng", colors.ink),
-            Triple("${progress.completedDays}/${progress.days.size}", "ngày đã xong", colors.ink),
-        )
-        if (isLargeFontScale()) tiles.forEach { (value, label, color) -> StatTile(value, label, color, Modifier.fillMaxWidth()) }
-        else tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { (value, label, color) -> StatTile(value, label, color, Modifier.weight(1f)) }
-            }
-        }
         progress.expectedFinishDate(today)?.let {
-            Text("Dự kiến xong ${it.format(FullDate)}", style = type.body, color = colors.inkMuted)
+            Text("Dự kiến xong ${it.format(FullDate)} nếu học 1 bài mỗi ngày", style = type.label, color = colors.inkMuted)
         }
         if (mistakeCount > 0) {
-            TagCard(borderColor = colors.redPen) {
+            TagCard(borderColor = colors.redPen.copy(alpha = 0.35f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Sổ câu sai", style = type.bodyStrong, color = colors.ink)

@@ -53,16 +53,15 @@ data class StudyProgress(
      */
     fun expectedFinishDate(today: LocalDate): LocalDate? {
         val goal = goal ?: return null
-        val active = activeDay ?: return null
+        if (activeDay == null) return null
         val firstFreeDay = if (goal.hasStudiedOn(today)) today.plusDays(1) else today
-        val base = maxOf(firstFreeDay, goal.unlockDate(active.dayNumber))
+        val base = maxOf(firstFreeDay, goal.startDate)
         return base.plusDays(days.count { !it.isCompleted } - 1L)
     }
 
-    fun isActiveDayUnlocked(today: LocalDate): Boolean {
-        val day = activeDay ?: return false
-        return goal?.isDayUnlocked(day.dayNumber, today) == true
-    }
+    /** Once the plan starts, completing a lesson opens the next one. */
+    fun isActiveDayUnlocked(today: LocalDate): Boolean =
+        activeDay != null && goal?.hasStarted(today) == true
 
     /** Remind only when today's lesson is open and nothing has been studied yet today. */
     fun needsReminder(today: LocalDate): Boolean =

@@ -1,16 +1,28 @@
 package com.aistudyloop.ui.quiz
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import com.aistudyloop.ui.components.AnswerOption
+import com.aistudyloop.ui.components.InkButton
+import com.aistudyloop.ui.theme.LocalReduceMotion
 import com.aistudyloop.ui.theme.NotebookTheme
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -30,6 +42,19 @@ fun QuizScreen(
     onNext: () -> Unit
 ) {
     val canAnswer = enabled && feedback == null
+    val reduceMotion = LocalReduceMotion.current
+    val view = LocalView.current
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var announced by rememberSaveable { mutableStateOf(feedback != null) }
+    val correct = feedback?.quiz?.isCorrect
+    LaunchedEffect(correct) {
+        if (correct != null && !announced) {
+            announced = true
+            if (Build.VERSION.SDK_INT >= 30) {
+                view.performHapticFeedback(if (correct) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT)
+            }
+        }
+    }
     // Atomic compare-and-set blocks duplicate submissions without waiting for a recomposition,
     // so two rapid taps (even on different options) emit at most one letter per question.
     val submitted = remember(question, options) { AtomicBoolean(false) }
@@ -39,12 +64,19 @@ fun QuizScreen(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(question, style = NotebookTheme.type.question, color = NotebookTheme.colors.ink)
         items.forEach { item ->
-            AnswerOption(item.letter, item.text, item.mark, enabled = canAnswer, chosen = item.chosen, onClick = {
-                if (canAnswer && submitted.compareAndSet(false, true)) onAnswer(item.letter.toString())
-            })
+            AnswerOption(
+                item.letter, item.text, item.mark, enabled = canAnswer, chosen = item.chosen,
+                isSelected = feedback == null && selected == item.letter.toString(),
+                onClick = { selected = item.letter.toString() },
+            )
         }
-        // The feedback card only exists once an answer exists, so the correct answer is
-        // never revealed before the learner has answered.
-        AnimatedVisibility(visible = feedback != null) { feedback?.let { result -> QuizFeedbackCard(result, onNext) } }
+        if (feedback == null) InkButton("Kiểm tra đáp án", enabled = canAnswer && selected != null, onClick = {
+            val answer = selected
+            if (canAnswer && answer != null && submitted.compareAndSet(false, true)) onAnswer(answer)
+        })
+        AnimatedVisibility(
+            visible = feedback != null,
+            enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
+        ) { feedback?.let { result -> QuizFeedbackCard(result, onNext) } }
     }
 }

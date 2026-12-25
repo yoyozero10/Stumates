@@ -41,6 +41,8 @@ import com.aistudyloop.ui.quiz.QuizFlowScreen
 import com.aistudyloop.ui.study.GoalForm
 import com.aistudyloop.ui.study.ProgressScreen
 import com.aistudyloop.ui.study.RoadmapScreen
+import com.aistudyloop.ui.study.ReviewMode
+import com.aistudyloop.ui.study.ReviewScreen
 import com.aistudyloop.ui.study.StudyViewModel
 import com.aistudyloop.ui.study.TodayScreen
 import com.aistudyloop.ui.study.rememberGoalFormState
@@ -54,7 +56,7 @@ private const val STAMP_BUMP_MS = 800L
 
 /**
  * Root screen. Shows the goal form when there is no plan (or a new one is being made), the
- * full-screen quiz while it is open, and otherwise the three tabs with the bottom dock.
+ * full-screen quiz while it is open, and otherwise the tabs with the bottom dock.
  */
 @Composable
 fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
@@ -66,7 +68,8 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
     val attachment by model.attachment.collectAsStateWithLifecycle()
     val form = rememberGoalFormState()
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
-    var inQuiz by rememberSaveable { mutableStateOf(false) }
+    var review by rememberSaveable { mutableStateOf<ReviewMode?>(null) }
+    var openQuizDay by rememberSaveable { mutableStateOf<Int?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var confirmReplace by remember { mutableStateOf(false) }
@@ -93,7 +96,7 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
     // Leave the quiz and celebrate on the Today tab once a day has been completed.
     LaunchedEffect(model) {
         model.dayCompleted.collect { day ->
-            inQuiz = false
+            if (openQuizDay == day) openQuizDay = null
             tab = Tab.Today
             bumpedDay = day
         }
@@ -102,14 +105,13 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
     // Close the form only once the new plan was really created; on failure it stays with the error.
     LaunchedEffect(busy) {
         if (creating && !busy) {
-            if (error == null) { editing = false; tab = Tab.Today }
+            if (error == null) { editing = false; openQuizDay = null; tab = Tab.Today }
             creating = false
         }
     }
 
     val active = progress.activeDay
-    val quizDay = active?.takeIf { inQuiz && progress.isActiveDayUnlocked(today) }
-    LaunchedEffect(quizDay == null) { if (quizDay == null) inQuiz = false }
+    val quizDay = active?.takeIf { it.dayNumber == openQuizDay && progress.isActiveDayUnlocked(today) }
     val showForm = progress.goal == null || editing
     val canEditGoal = !busy && feedback == null
 
@@ -147,7 +149,7 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
                         onAnswer = { quiz, letter -> model.answer(quiz, letter, quizDay.summary) },
                         onNext = model::next,
                         onCompleteDay = { model.completeDay(quizDay.dayNumber) },
-                        onClose = { inQuiz = false },
+                        onClose = { openQuizDay = null },
                     )
                     else -> {
                         BackHandler(enabled = tab != Tab.Today) { tab = Tab.Today }
@@ -159,18 +161,32 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
                                     status = status,
                                     busy = busy,
                                     streakBumped = bumpedDay != null,
-                                    onOpenQuiz = { inQuiz = true },
+                                    onOpenQuiz = { openQuizDay = active?.dayNumber },
+                                    onRoadmap = { tab = Tab.Roadmap },
+                                    onProgress = { tab = Tab.Progress },
+                                    onReview = { review = it; tab = Tab.Review },
                                     onCompleteDay = { active?.let { model.completeDay(it.dayNumber) } },
                                     onNewGoal = { editing = true },
                                 )
                             }
-                            Tab.Roadmap -> RoadmapScreen(progress, today, canEditGoal, onNewGoal = { editing = true })
+                            Tab.Roadmap -> RoadmapScreen(
+                                progress, today, canEditGoal,
+                                onNewGoal = { editing = true },
+                                onContinue = {
+                                    tab = Tab.Today
+                                    openQuizDay = active?.dayNumber
+                                },
+                            )
+                            Tab.Review -> ReviewScreen(progress, review, onSelect = { review = it })
                             Tab.Progress -> ProgressScreen(progress, today, notificationMessage, onEnableReminders = ::enableReminders)
                         }
                     }
                 }
             }
-            if (!showForm && quizDay == null) NotebookDock(tab, onSelect = { tab = it })
+            if (!showForm && quizDay == null) NotebookDock(tab, onSelect = {
+                review = null
+                tab = it
+            })
         }
     }
 

@@ -11,22 +11,21 @@ sealed interface DayNode {
 
     data class Done(override val day: RoadmapDay, val stats: DayStats) : DayNode
 
-    /** The day being studied; [opensOn] is set while it is still locked by date. */
+    /** The active lesson; [opensOn] is set only before the plan starts. */
     data class Current(override val day: RoadmapDay, val stats: DayStats, val opensOn: LocalDate?) : DayNode
 
-    /** A later day; [opensOn] is null when its date has passed and it only waits for the previous day. */
-    data class Upcoming(override val day: RoadmapDay, val opensOn: LocalDate?) : DayNode
+    /** Opens after the previous lesson is completed. */
+    data class Upcoming(override val day: RoadmapDay) : DayNode
 }
 
 fun dayNodes(progress: StudyProgress, today: LocalDate): List<DayNode> {
     val goal = progress.goal ?: return emptyList()
     val active = progress.activeDay?.dayNumber
     return progress.days.map { day ->
-        val opensOn = goal.unlockDate(day.dayNumber).takeIf { it.isAfter(today) }
         when {
             day.isCompleted -> DayNode.Done(day, progress.dayStats(day.dayNumber))
-            day.dayNumber == active -> DayNode.Current(day, progress.dayStats(day.dayNumber), opensOn)
-            else -> DayNode.Upcoming(day, opensOn)
+            day.dayNumber == active -> DayNode.Current(day, progress.dayStats(day.dayNumber), goal.startDate.takeIf { !goal.hasStarted(today) })
+            else -> DayNode.Upcoming(day)
         }
     }
 }

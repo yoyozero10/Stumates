@@ -47,7 +47,8 @@ fun MistakeReviewSheet(groups: List<DayMistakes>, onDismiss: () -> Unit) {
     val type = NotebookTheme.type
     val totalMistakes = remember(groups) { groups.sumOf { it.quizzes.size } }
     var selectedDay by rememberSaveable { mutableStateOf<Int?>(null) }
-    val visibleGroups = remember(groups, selectedDay) { filterMistakeGroups(groups, selectedDay) }
+    val activeDay = selectedDay?.takeIf { day -> groups.any { it.day.dayNumber == day } }
+    val visibleGroups = remember(groups, activeDay) { filterMistakeGroups(groups, activeDay) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -71,10 +72,10 @@ fun MistakeReviewSheet(groups: List<DayMistakes>, onDismiss: () -> Unit) {
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    MistakeDayChip("Tất cả (${groups.size} ngày)", selected = selectedDay == null) { selectedDay = null }
+                    StudyFilterPill("Tất cả (${groups.size} ngày)", selected = activeDay == null) { selectedDay = null }
                     groups.forEach { group ->
                         val dayNum = group.day.dayNumber
-                        MistakeDayChip("Ngày $dayNum (${group.quizzes.size})", selected = selectedDay == dayNum) {
+                        StudyFilterPill("Ngày $dayNum (${group.quizzes.size})", selected = activeDay == dayNum) {
                             selectedDay = dayNum
                         }
                     }
@@ -112,19 +113,19 @@ private fun MistakeItemCard(quiz: Quiz) {
 }
 
 @Composable
-private fun MistakeDayChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun StudyFilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = NotebookTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier.heightIn(min = 48.dp)
             .clip(shape)
-            .background(if (selected) colors.ink else colors.paper)
-            .border(1.5.dp, if (selected) colors.ink else colors.outline, shape)
+            .background(if (selected) colors.accent else colors.paper)
+            .border(1.dp, if (selected) colors.accent else colors.outline, shape)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = NotebookTheme.type.label, color = if (selected) colors.paper else colors.ink)
+        Text(label, style = NotebookTheme.type.label, color = if (selected) colors.onAccent else colors.ink)
     }
 }

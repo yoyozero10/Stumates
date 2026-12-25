@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.padding
+import com.aistudyloop.ui.components.NotebookIcons
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -62,8 +65,6 @@ class GoalFormState(goal: String = "", level: String = StudyPlanRequest.DEFAULT_
 @Composable
 fun rememberGoalFormState(): GoalFormState = rememberSaveable(saver = GoalFormState.Saver) { GoalFormState() }
 
-/** Form that creates (or replaces) the roadmap. Optional material can be typed or picked as a file. */
-/** Form that creates (or replaces) the roadmap. Optional material can be typed or picked as a file. */
 @Composable
 fun GoalForm(
     state: GoalFormState,
@@ -81,13 +82,15 @@ fun GoalForm(
     val number = KeyboardOptions(keyboardType = KeyboardType.Number)
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(NotebookIcons.Book, null, tint = colors.accent, modifier = Modifier.padding(bottom = 4.dp))
+
             Text(
                 if (hasGoal) "Mục tiêu mới" else "Bạn muốn học gì?",
                 style = type.title.copy(fontSize = 30.sp, lineHeight = 36.sp),
                 color = colors.ink,
                 modifier = Modifier.semantics { heading() },
             )
-            Text("AI sẽ soạn lộ trình từng ngày, mỗi ngày kèm quiz ngắn.", style = type.body, color = colors.inkMuted)
+            Text("Chọn mục tiêu và thời gian học. AI sẽ soạn bài và quiz cho từng ngày.", style = type.body, color = colors.inkMuted)
         }
         LineField(state.goal, { state.goal = it.take(StudyPlanRequest.MAX_GOAL_LENGTH) }, "Kỹ năng hoặc mục tiêu", enabled = enabled, singleLine = false, minLines = 2)
         LineField(state.level, { state.level = it.take(StudyPlanRequest.MAX_LEVEL_LENGTH) }, "Trình độ hiện tại", enabled = enabled)
@@ -95,15 +98,15 @@ fun GoalForm(
             LineField(state.days, { state.days = it.filter(Char::isDigit).take(2) }, "Số ngày (1–90)", field, error = state.daysError, enabled = enabled, keyboardOptions = number)
             LineField(state.minutes, { state.minutes = it.filter(Char::isDigit).take(3) }, "Phút mỗi ngày (1–240)", field, error = state.minutesError, enabled = enabled, keyboardOptions = number)
         }
-        TagCard(borderColor = colors.outline) {
-            LineField(state.material, { state.material = it.take(StudyPlanRequest.MAX_MATERIAL_LENGTH) }, "Tài liệu học (không bắt buộc)", enabled = enabled, singleLine = false, minLines = 4)
-        }
-        if (attachment != null) TagCard(tape = true, contentPadding = 12.dp) {
+        LineField(state.material, { state.material = it.take(StudyPlanRequest.MAX_MATERIAL_LENGTH) }, "Tài liệu học (không bắt buộc)", enabled = enabled, singleLine = false, minLines = 3)
+        if (attachment != null) TagCard(contentPadding = 12.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(attachment.description(), Modifier.weight(1f), style = type.bodyStrong, color = colors.ink)
                 InkTextButton("Bỏ file", onClick = onClearFile, enabled = enabled)
             }
-        } else InkTextButton("Đính kèm PDF / Text (tối đa 5 MB)", onClick = onPickFile, enabled = enabled)
+        } else {
+            InkTextButton("Đính kèm PDF hoặc TXT · Tối đa 5 MB", onClick = onPickFile, enabled = enabled)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InkButton(
                 text = when {

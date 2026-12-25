@@ -10,6 +10,40 @@ import androidx.compose.ui.unit.dp
 
 /** Hand-drawn style line icons (24dp grid, round caps). Tint them with Icon's tint. */
 object NotebookIcons {
+    val Cards = icon("Cards") {
+        moveTo(7f, 7f); horizontalLineTo(21f); verticalLineTo(20f); horizontalLineTo(7f); close()
+        moveTo(17f, 4f); horizontalLineTo(3f); verticalLineTo(16f)
+        moveTo(11f, 12f); horizontalLineTo(17f)
+        moveTo(11f, 15f); horizontalLineTo(14f)
+    }
+    val Retry = icon("Retry") {
+        moveTo(4f, 10f); curveTo(6f, 1f, 20f, 2f, 20f, 12f)
+        curveTo(20f, 21f, 8f, 23f, 4f, 15f)
+        moveTo(3f, 5f); verticalLineTo(10f); horizontalLineTo(8f)
+    }
+    val Bolt = icon("Bolt") {
+        moveTo(14f, 2f); lineTo(4f, 14f); horizontalLineTo(11f)
+        lineTo(10f, 22f); lineTo(20f, 10f); horizontalLineTo(13f); close()
+    }
+    val Book = icon("Book") {
+        moveTo(12f, 6f)
+        curveTo(9f, 4f, 6f, 4f, 2f, 5f)
+        verticalLineTo(19f)
+        curveTo(6f, 18f, 9f, 18f, 12f, 20f)
+        curveTo(15f, 18f, 18f, 18f, 22f, 19f)
+        verticalLineTo(5f)
+        curveTo(18f, 4f, 15f, 4f, 12f, 6f)
+        verticalLineTo(20f)
+    }
+    val Flame = icon("Flame") {
+        moveTo(12f, 2f)
+        curveTo(13f, 7f, 19f, 9f, 19f, 14f)
+        curveTo(19f, 24f, 5f, 24f, 5f, 14f)
+        curveTo(5f, 11f, 6f, 9f, 8f, 7f)
+        lineTo(9f, 11f)
+        curveTo(12f, 8f, 12f, 6f, 12f, 2f)
+        close()
+    }
     val Home = icon("Home") {
         moveTo(3f, 11f); lineTo(12f, 4f); lineTo(21f, 11f); verticalLineTo(20.5f)
         horizontalLineTo(15f); verticalLineTo(15f); horizontalLineTo(9f); verticalLineTo(20.5f); horizontalLineTo(3f); close()

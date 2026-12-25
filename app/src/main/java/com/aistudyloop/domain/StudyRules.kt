@@ -10,10 +10,3 @@ fun nextStreak(streak: Int, lastDate: LocalDate?, today: LocalDate): Int = when 
     lastDate == today.minusDays(1) -> streak + 1
     else -> 1
 }
-
-/** Day N of a plan opens N - 1 calendar days after the start date. */
-fun unlockDate(start: LocalDate, dayNumber: Int): LocalDate = start.plusDays(dayNumber - 1L)
-
-/** Whether day [dayNumber] has opened by [today]; missed days stay open. */
-fun isDayUnlocked(start: LocalDate, today: LocalDate, dayNumber: Int): Boolean =
-    !today.isBefore(unlockDate(start, dayNumber))

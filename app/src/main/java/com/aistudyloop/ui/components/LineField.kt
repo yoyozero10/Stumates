@@ -1,5 +1,8 @@
 package com.aistudyloop.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -16,9 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aistudyloop.ui.theme.NotebookTheme
 
-/** Text field drawn as a ruled notebook line, label above and red-pen error below. */
+
 @Composable
 fun LineField(
     value: String,
@@ -45,7 +45,7 @@ fun LineField(
     val type = NotebookTheme.type
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(label, style = type.label, color = colors.inkMuted)
         BasicTextField(
             value = value,
@@ -56,24 +56,24 @@ fun LineField(
             keyboardOptions = keyboardOptions,
             interactionSource = interaction,
             textStyle = type.body.copy(color = if (enabled) colors.ink else colors.inkMuted),
-            cursorBrush = SolidColor(colors.ink),
+            cursorBrush = SolidColor(colors.accent),
             modifier = Modifier.fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .semantics {
                     contentDescription = label
                     if (error != null) error(error)
                 }
-                .drawBehind {
-                    val line = (if (focused) 2.5.dp else 1.5.dp).toPx()
-                    val color = when {
+                .background(colors.card, RoundedCornerShape(14.dp))
+                .border(
+                    if (focused) 2.dp else 1.dp,
+                    when {
                         error != null -> colors.redPen
-                        focused -> colors.ink
-                        else -> colors.inkMuted
-                    }
-                    drawRect(color, Offset(0f, size.height - line), Size(size.width, line))
-                    if (focused) drawRect(colors.marker, Offset(0f, size.height - 6.dp.toPx()), Size(24.dp.toPx(), 4.dp.toPx()))
-                }
-                .padding(top = 10.dp, bottom = 12.dp),
+                        focused -> colors.accent
+                        else -> colors.outline
+                    },
+                    RoundedCornerShape(14.dp),
+                )
+                .padding(horizontal = 14.dp, vertical = 13.dp),
         )
         if (error != null) Text(
             error,

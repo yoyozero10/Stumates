@@ -10,13 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 
-/*
- * StudyLoop "Vở ô li" theme. Screens draw with NotebookTheme.colors / NotebookTheme.type and the
- * components in ui/components. MaterialTheme is still provided, mapped from the same palette, for
- * the few Material pieces kept (dialogs, bottom sheets, text selection). Dynamic color is not used:
- * it would bypass the contrast guarantees of NotebookColors.
- */
-
 object NotebookTheme {
     val colors: NotebookColors
         @Composable @ReadOnlyComposable get() = LocalNotebookColors.current
@@ -40,7 +33,7 @@ fun StudyTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
 private fun NotebookColors.toColorScheme(): ColorScheme {
     val base = if (isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        primary = ink, onPrimary = onInk, primaryContainer = marker, onPrimaryContainer = onMarker,
+        primary = accent, onPrimary = onAccent, primaryContainer = marker, onPrimaryContainer = onMarker,
         secondary = inkMuted, onSecondary = paper, tertiary = greenPen, onTertiary = paper,
         background = paper, onBackground = ink, surface = paper, onSurface = ink,
         surfaceVariant = card, onSurfaceVariant = inkMuted, surfaceTint = paper,

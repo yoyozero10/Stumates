@@ -4,14 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/**
- * "Vở ô li" palette. Text colors (ink, inkMuted, onInk, onMarker, redPen, greenPen) keep at least
- * 4.5:1 contrast on the surfaces they are drawn on; NotebookContrastTest guards this.
- * [marker] is a highlighter fill for shapes holding [onMarker] content; [highlight] is the marker
- * stroke drawn behind [ink] text (darker in dark mode so light ink stays readable).
- */
 @Immutable
 data class NotebookColors(
+    val accent: Color,
+    val onAccent: Color,
     val paper: Color,
     val card: Color,
     val gridLine: Color,
@@ -29,37 +25,40 @@ data class NotebookColors(
 )
 
 val LightNotebook = NotebookColors(
-    paper = Color(0xFFFFFBF1),
-    card = Color(0xFFFFFFFF),
-    gridLine = Color(0xFFE3EAF6),
-    ink = Color(0xFF1E2A4A),
-    inkMuted = Color(0xFF4B5573),
-    onInk = Color(0xFFFFFBF1),
-    marker = Color(0xFFFFC845),
-    onMarker = Color(0xFF1E2A4A),
-    highlight = Color(0xFFFFC845),
-    redPen = Color(0xFFB8321F),
-    greenPen = Color(0xFF1F6B43),
-    correctFill = Color(0xFFE3F2E8),
-    outline = Color(0xFFB9C3DA),
+    accent = Color(0xFF5941CE),
+    onAccent = Color.White,
+    paper = Color(0xFFF6F7FC),
+    card = Color.White,
+    gridLine = Color(0xFFE6E8F2),
+    ink = Color(0xFF191B35),
+    inkMuted = Color(0xFF555E77),
+    onInk = Color.White,
+    marker = Color(0xFF6651D4),
+    onMarker = Color.White,
+    highlight = Color(0xFFECE9FF),
+    redPen = Color(0xFFB4304C),
+    greenPen = Color(0xFF087458),
+    correctFill = Color(0xFFDEF8EC),
+    outline = Color(0xFFDDE0EE),
     isDark = false,
 )
 
-/** "Vở ban đêm": navy paper, faint grid, light ink. */
 val DarkNotebook = NotebookColors(
-    paper = Color(0xFF141A2B),
-    card = Color(0xFF1C2438),
-    gridLine = Color(0xFF222B42),
-    ink = Color(0xFFEDE8DA),
-    inkMuted = Color(0xFFB4BCD0),
-    onInk = Color(0xFF141A2B),
-    marker = Color(0xFFFFD66B),
-    onMarker = Color(0xFF1E2A4A),
-    highlight = Color(0xFF665C41),
-    redPen = Color(0xFFFF9C8A),
-    greenPen = Color(0xFF7FD1A0),
-    correctFill = Color(0xFF173327),
-    outline = Color(0xFF3A4560),
+    accent = Color(0xFFBDB0FF),
+    onAccent = Color(0xFF221852),
+    paper = Color(0xFF101121),
+    card = Color(0xFF1B1D32),
+    gridLine = Color(0xFF30334D),
+    ink = Color(0xFFF4F4FF),
+    inkMuted = Color(0xFFBEC2D9),
+    onInk = Color(0xFF101121),
+    marker = Color(0xFFA899FF),
+    onMarker = Color(0xFF191833),
+    highlight = Color(0xFF34305A),
+    redPen = Color(0xFFFF9BAC),
+    greenPen = Color(0xFF75E2BD),
+    correctFill = Color(0xFF123B39),
+    outline = Color(0xFF373B54),
     isDark = true,
 )
 

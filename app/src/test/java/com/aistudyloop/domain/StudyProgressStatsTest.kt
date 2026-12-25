@@ -26,8 +26,6 @@ class StudyProgressStatsTest {
     @Test fun tasksDropBlankLinesAndListMarkers() =
         assertEquals(listOf("Đọc", "Viết", "Quiz", "x"), RoadmapDay(1, "t", "- Đọc\n\n• Viết\n1. Quiz\n  2) x").tasks)
 
-    @Test fun unlockDateIsStartPlusDayMinusOne() =
-        assertEquals(LocalDate.of(2026, 12, 3), Goal("k", 5, start).unlockDate(3))
 
     @Test fun dayStatsCountsAnsweredAndCorrect() {
         assertEquals(DayStats(answered = 2, correct = 1, total = 2), halfAnswered.dayStats(1))

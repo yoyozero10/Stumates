@@ -29,13 +29,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aistudyloop.ui.theme.LocalReduceMotion
 import com.aistudyloop.ui.theme.NotebookTheme
 
 enum class AnswerMark { None, Correct, WrongChoice }
 
-private val OptionShape = RoundedCornerShape(10.dp)
+private val OptionShape = RoundedCornerShape(18.dp)
 
 /**
  * One quiz answer. The letter sits in a tick box; the result is told by text labels
@@ -50,21 +52,20 @@ fun AnswerOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     chosen: Boolean = mark == AnswerMark.WrongChoice,
+    isSelected: Boolean = false,
 ) {
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val reduceMotion = LocalReduceMotion.current
     val scale = remember { Animatable(1f) }
-    LaunchedEffect(mark) {
-        if (mark != AnswerMark.None && !reduceMotion) {
-            scale.snapTo(0.97f)
-            scale.animateTo(1f, spring(dampingRatio = 0.5f))
-        }
+    LaunchedEffect(mark, isSelected, reduceMotion) {
+        scale.snapTo(if (!reduceMotion && (isSelected || mark != AnswerMark.None)) 0.96f else 1f)
+        if (!reduceMotion) scale.animateTo(1f, spring(dampingRatio = 0.52f))
     }
     val (border, width, fill) = when (mark) {
-        AnswerMark.None -> Triple(colors.outline, 1.5.dp, colors.card)
+        AnswerMark.None -> if (isSelected) Triple(colors.accent, 2.dp, colors.highlight) else Triple(colors.outline, 1.dp, colors.card)
         AnswerMark.Correct -> Triple(colors.greenPen, 2.dp, colors.correctFill)
-        AnswerMark.WrongChoice -> Triple(colors.redPen, 2.dp, colors.card)
+        AnswerMark.WrongChoice -> Triple(colors.redPen, 2.dp, colors.redPen.copy(alpha = 0.08f))
     }
     Row(
         modifier.fillMaxWidth()
@@ -74,6 +75,7 @@ fun AnswerOption(
             .background(fill)
             .border(width, border, OptionShape)
             .clickable(enabled = enabled, onClickLabel = "Chọn đáp án $letter", role = Role.Button, onClick = onClick)
+            .semantics { if (mark == AnswerMark.None) selected = isSelected }
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -85,7 +87,7 @@ fun AnswerOption(
                     TickBox(TickState.Letter, letter, color = colors.redPen)
                     RedPenCircle(Modifier.size(40.dp))
                 }
-                AnswerMark.None -> TickBox(TickState.Letter, letter)
+                AnswerMark.None -> TickBox(TickState.Letter, letter, color = if (isSelected) colors.accent else colors.inkMuted)
             }
         }
         Column(Modifier.weight(1f)) {
@@ -93,7 +95,7 @@ fun AnswerOption(
             when (mark) {
                 AnswerMark.Correct -> Text(if (chosen) "$letter · Đáp án đúng · Bạn chọn" else "$letter · Đáp án đúng", style = type.label, color = colors.greenPen)
                 AnswerMark.WrongChoice -> Text("Bạn chọn", style = type.label, color = colors.redPen)
-                AnswerMark.None -> Unit
+                AnswerMark.None -> if (isSelected) Text("Đang chọn", style = type.label, color = colors.ink) else Unit
             }
         }
     }
@@ -111,7 +113,9 @@ fun RedPenCircle(modifier: Modifier = Modifier) {
     val colors = NotebookTheme.colors
     val reduceMotion = LocalReduceMotion.current
     val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(350)) }
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) progress.snapTo(1f) else progress.animateTo(1f, tween(350))
+    }
     Canvas(modifier) {
         val w = size.width
         val h = size.height
