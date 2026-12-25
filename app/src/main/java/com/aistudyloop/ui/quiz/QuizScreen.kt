@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import com.aistudyloop.ui.components.AnswerMark
 import com.aistudyloop.ui.components.AnswerOption
 import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.theme.LocalReduceMotion
@@ -61,22 +60,14 @@ fun QuizScreen(
     val submitted = remember(question, options) { AtomicBoolean(false) }
     // Allow a retry when a submission was not recorded: busy cleared and still no feedback.
     LaunchedEffect(enabled, feedback) { if (canAnswer) submitted.set(false) }
+    val items = quizOptionsUi(options, feedback)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(question, style = NotebookTheme.type.question, color = NotebookTheme.colors.ink)
-        options.take(4).forEachIndexed { index, option ->
-            val letter = 'A' + index
-            val quiz = feedback?.quiz
-            val isAnswer = quiz?.answer?.name == letter.toString()
-            val isUser = quiz?.userAnswer?.name == letter.toString()
-            val mark = when {
-                isAnswer -> AnswerMark.Correct
-                isUser -> AnswerMark.WrongChoice
-                else -> AnswerMark.None
-            }
+        items.forEach { item ->
             AnswerOption(
-                letter, option, mark, enabled = canAnswer, chosen = isUser,
-                isSelected = feedback == null && selected == letter.toString(),
-                onClick = { selected = letter.toString() },
+                item.letter, item.text, item.mark, enabled = canAnswer, chosen = item.chosen,
+                isSelected = feedback == null && selected == item.letter.toString(),
+                onClick = { selected = item.letter.toString() },
             )
         }
         if (feedback == null) InkButton("Kiểm tra đáp án", enabled = canAnswer && selected != null, onClick = {

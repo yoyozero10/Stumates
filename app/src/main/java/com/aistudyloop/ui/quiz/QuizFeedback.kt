@@ -35,25 +35,23 @@ data class Feedback(val quiz: Quiz, val text: String, val loading: Boolean = fal
 fun QuizFeedbackCard(result: Feedback, onNext: () -> Unit) {
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
-    val correct = result.quiz.isCorrect == true
-    val userChoice = result.quiz.userAnswer?.name ?: "—"
-    val bodyText = result.text.ifBlank { result.quiz.explanation }
+    val ui = quizFeedbackUi(result)
     // Polite live region: TalkBack re-announces when the AI explanation replaces the stored one.
     Column(
         Modifier.fillMaxWidth().padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (correct) {
+        if (ui.isCorrect) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(NotebookIcons.Check, contentDescription = null, tint = colors.greenPen, modifier = Modifier.size(20.dp))
-                Text(bodyText, style = type.bodyStrong, color = colors.greenPen)
+                Text(ui.bodyText, style = type.bodyStrong, color = colors.greenPen)
             }
         } else {
             Text("Chưa chính xác", style = type.bodyStrong, color = colors.redPen)
             TagCard(borderColor = colors.redPen.copy(alpha = 0.35f)) {
-                Text("Bạn chọn $userChoice • Đáp án đúng ${result.quiz.answer.name}", style = type.label, color = colors.inkMuted)
-                Text(bodyText, style = type.body, color = colors.ink, modifier = Modifier.padding(top = 4.dp))
-                if (result.loading) Row(
+                Text("Bạn chọn ${ui.userChoice} • Đáp án đúng ${ui.correctAnswer}", style = type.label, color = colors.inkMuted)
+                Text(ui.bodyText, style = type.body, color = colors.ink, modifier = Modifier.padding(top = 4.dp))
+                if (ui.showLoading) Row(
                     Modifier.padding(top = 10.dp).semantics(mergeDescendants = true) {},
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,

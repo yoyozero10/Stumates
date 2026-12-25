@@ -91,10 +91,20 @@ internal fun DayDetailSheet(day: RoadmapDay, quizzes: List<Quiz>, onDismiss: () 
                     Text(task, style = type.body, color = colors.ink)
                 }
             }
+            val mistakeCount = quizzes.count { it.isCorrect == false }
+            var filter by rememberSaveable(day.dayNumber) { mutableStateOf(DayQuizFilter.All) }
+            val visibleQuizzes = remember(quizzes, filter) { filterDayQuizzes(quizzes, filter) }
             Text("Đúng ${quizzes.count { it.isCorrect == true }}/${quizzes.size} câu", style = type.bodyStrong, color = colors.ink, modifier = Modifier.padding(top = 8.dp))
-            quizzes.forEachIndexed { index, quiz ->
+            if (mistakeCount > 0) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StudyFilterPill("Tất cả (${quizzes.size})", selected = filter == DayQuizFilter.All) { filter = DayQuizFilter.All }
+                    StudyFilterPill("Câu sai ($mistakeCount)", selected = filter == DayQuizFilter.MistakesOnly) { filter = DayQuizFilter.MistakesOnly }
+                }
+            }
+            visibleQuizzes.forEach { quiz ->
+                val number = quizzes.indexOfFirst { it.id == quiz.id } + 1
                 Column(Modifier.padding(top = 4.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Câu ${index + 1}. ${quiz.question}", style = type.bodyStrong, color = colors.ink)
+                    Text("Câu $number. ${quiz.question}", style = type.bodyStrong, color = colors.ink)
                     val choice = quiz.userAnswer
                     if (choice == null) {
                         Text("Chưa trả lời", style = type.label, color = colors.inkMuted)

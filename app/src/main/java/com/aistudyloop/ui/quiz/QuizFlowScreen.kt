@@ -42,6 +42,7 @@ import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.components.InkTextButton
 import com.aistudyloop.ui.components.NotebookIcons
 import com.aistudyloop.ui.components.TagCard
+import com.aistudyloop.ui.study.optionTextFor
 import com.aistudyloop.ui.theme.LocalReduceMotion
 import com.aistudyloop.ui.theme.NotebookTheme
 
@@ -65,21 +66,20 @@ fun QuizFlowScreen(
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val reduceMotion = LocalReduceMotion.current
-    val current = feedback?.quiz ?: quizzes.firstOrNull { !it.isAnswered }
-    val answered = quizzes.filter { it.isAnswered }
-    val combo = answered.takeLastWhile { it.isCorrect == true }.size
+    val summary = quizSummary(quizzes)
+    val current = activeQuiz(quizzes, feedback)
+    val combo = quizzes.filter { it.isAnswered }.takeLastWhile { it.isCorrect == true }.size
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose),
                 contentAlignment = Alignment.Center,
             ) { Icon(NotebookIcons.Close, contentDescription = "Đóng quiz", tint = colors.ink, modifier = Modifier.size(22.dp)) }
-            val position = current?.let { quiz -> "Câu ${quizzes.indexOfFirst { it.id == quiz.id } + 1} / ${quizzes.size}" }
-                ?: "Ngày ${day.dayNumber} · Quiz"
+            val position = quizHeaderPosition(day.dayNumber, quizzes, current)
             Text(position, Modifier.weight(1f).semantics { heading() }, style = type.bodyStrong, color = colors.ink)
             Text("+$POINTS_PER_CORRECT_ANSWER mỗi câu đúng", style = type.label, color = colors.inkMuted)
         }
-        QuizProgress(answered.size, quizzes.size, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        QuizProgress(summary.answered, summary.total, Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         key(current?.id) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -96,7 +96,7 @@ fun QuizFlowScreen(
                             onAnswer = { onAnswer(current, it) }, onNext = onNext)
                     }
                 } else {
-                    QuizSummary(day, quizzes, busy, onCompleteDay, onClose)
+                    QuizDaySummary(day, summary, busy, onCompleteDay, onClose)
                 }
             }
         }
@@ -104,22 +104,44 @@ fun QuizFlowScreen(
 }
 
 @Composable
-private fun QuizSummary(day: RoadmapDay, quizzes: List<Quiz>, busy: Boolean, onComplete: () -> Unit, onClose: () -> Unit) {
+private fun QuizDaySummary(
+    day: RoadmapDay,
+    summary: QuizSummary,
+    busy: Boolean,
+    onComplete: () -> Unit,
+    onClose: () -> Unit,
+) {
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val reduceMotion = LocalReduceMotion.current
-    val correct = quizzes.count { it.isCorrect == true }
-    val mistakes = quizzes.filter { it.isCorrect == false }
     var showMistakes by rememberSaveable { mutableStateOf(false) }
     QuizCelebration()
     TagCard(Modifier.padding(top = 8.dp)) {
         Text(day.topic, style = type.label, color = colors.inkMuted)
-        Text("Đúng $correct/${quizzes.size} câu", style = type.title, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
-        Text("+${correct * POINTS_PER_CORRECT_ANSWER} điểm", style = type.bodyStrong, color = colors.greenPen)
+        Text(
+            "Đúng ${summary.correct}/${summary.total} câu",
+            style = type.title,
+            color = colors.ink,
+            modifier = Modifier.padding(top = 6.dp).semantics { heading() },
+        )
+        Text(
+            "+${summary.pointsEarned} điểm · ${summary.accuracyPercent}% chính xác",
+            style = type.bodyStrong,
+            color = colors.greenPen,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        if (summary.mistakes.isEmpty() && summary.total > 0) {
+            Text(
+                "Xuất sắc! Bạn trả lời đúng toàn bộ câu hỏi hôm nay.",
+                style = type.label,
+                color = colors.greenPen,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
     }
-    if (mistakes.isNotEmpty()) {
+    if (summary.mistakes.isNotEmpty()) {
         InkTextButton(
-            if (showMistakes) "Ẩn câu sai" else "Xem lại ${mistakes.size} câu sai",
+            if (showMistakes) "Ẩn câu sai" else "Xem lại ${summary.mistakes.size} câu sai",
             onClick = { showMistakes = !showMistakes },
         )
         AnimatedVisibility(
@@ -128,11 +150,14 @@ private fun QuizSummary(day: RoadmapDay, quizzes: List<Quiz>, busy: Boolean, onC
             exit = if (reduceMotion) ExitTransition.None else shrinkVertically(),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                mistakes.forEach { quiz ->
+                summary.mistakes.forEach { quiz ->
+                    val chosen = optionTextFor(quiz, quiz.userAnswer) ?: (quiz.userAnswer?.name ?: "—")
+                    val correctAnswer = optionTextFor(quiz, quiz.answer) ?: quiz.answer.name
                     TagCard(borderColor = colors.outline) {
                         Text(quiz.question, style = type.bodyStrong, color = colors.ink)
-                        Text("Bạn chọn ${quiz.userAnswer} · Đáp án đúng ${quiz.answer}", style = type.label, color = colors.inkMuted)
-                        Text(quiz.explanation, style = type.body, color = colors.ink, modifier = Modifier.padding(top = 6.dp))
+                        Text("Bạn chọn: $chosen", style = type.label, color = colors.redPen, modifier = Modifier.padding(top = 4.dp))
+                        Text("Đáp án đúng: $correctAnswer", style = type.label, color = colors.greenPen, modifier = Modifier.padding(top = 2.dp))
+                        Text(quiz.explanation, style = type.body, color = colors.inkMuted, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }

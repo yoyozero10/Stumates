@@ -18,7 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +56,9 @@ fun ProgressScreen(progress: StudyProgress, today: LocalDate, reminderMessage: S
     val colors = NotebookTheme.colors
     val type = NotebookTheme.type
     val nodes = remember(progress, today) { dayNodes(progress, today) }
+    val mistakeGroups = remember(progress) { progress.mistakesByDay() }
+    val mistakeCount = remember(progress) { progress.mistakeCount }
+    var showMistakes by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -89,6 +96,31 @@ fun ProgressScreen(progress: StudyProgress, today: LocalDate, reminderMessage: S
         progress.expectedFinishDate(today)?.let {
             Text("Dự kiến xong ${it.format(FullDate)} nếu học 1 bài mỗi ngày", style = type.label, color = colors.inkMuted)
         }
+        if (mistakeCount > 0) {
+            TagCard(borderColor = colors.redPen.copy(alpha = 0.35f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Sổ câu sai", style = type.bodyStrong, color = colors.ink)
+                        Text(
+                            "$mistakeCount câu đã làm sai trên ${mistakeGroups.size} ngày.",
+                            style = type.label,
+                            color = colors.inkMuted,
+                        )
+                    }
+                    InkTextButton("Xem lại", onClick = { showMistakes = true })
+                }
+            }
+        } else if (progress.accuracy != null) {
+            TagCard(borderColor = colors.outline) {
+                Text("Sổ câu sai", style = type.bodyStrong, color = colors.ink)
+                Text(
+                    "Chưa có câu sai nào — phong độ rất tốt!",
+                    style = type.label,
+                    color = colors.greenPen,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
         TagCard(borderColor = colors.outline) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -101,6 +133,9 @@ fun ProgressScreen(progress: StudyProgress, today: LocalDate, reminderMessage: S
                 Text(it, style = type.label, color = colors.inkMuted, modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
+    }
+    if (showMistakes && mistakeGroups.isNotEmpty()) {
+        MistakeReviewSheet(groups = mistakeGroups, onDismiss = { showMistakes = false })
     }
 }
 
