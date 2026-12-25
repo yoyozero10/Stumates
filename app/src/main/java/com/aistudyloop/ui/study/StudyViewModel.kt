@@ -10,6 +10,7 @@ import com.aistudyloop.StudyLoopApplication
 import com.aistudyloop.application.StudyLoopService
 import com.aistudyloop.data.file.AttachmentReader
 import com.aistudyloop.domain.model.AnswerLabel
+import com.aistudyloop.domain.model.GenerationProgress
 import com.aistudyloop.domain.model.POINTS_PER_CORRECT_ANSWER
 import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.domain.model.StudyAttachment
@@ -46,6 +47,8 @@ class StudyViewModel(
     val feedback = _feedback.asStateFlow()
     private val _attachment = MutableStateFlow<StudyAttachment?>(null)
     val attachment = _attachment.asStateFlow()
+    private val _generation = MutableStateFlow<GenerationProgress?>(null)
+    val generation = _generation.asStateFlow()
     private val _dayCompleted = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 
     /** Emits the day number once "Hoàn thành ngày" has been saved. */
@@ -62,9 +65,17 @@ class StudyViewModel(
     }
 
     fun createPlan(goal: String, material: String, days: Int, level: String, minutes: Int) = launchAction {
-        service.createPlan(StudyPlanRequest(goal.trim(), level.trim(), days, minutes, material, _attachment.value))
-        _feedback.value = null
-        reminderScheduler.schedule()
+        _generation.value = GenerationProgress(totalDays = days)
+        try {
+            service.createPlan(
+                StudyPlanRequest(goal.trim(), level.trim(), days, minutes, material, _attachment.value),
+                onProgress = { _generation.value = it },
+            )
+            _feedback.value = null
+            reminderScheduler.schedule()
+        } finally {
+            _generation.value = null
+        }
     }
 
     fun enableReminders() = reminderScheduler.schedule()

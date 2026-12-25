@@ -37,7 +37,9 @@ import com.aistudyloop.ui.components.NotebookPaper
 import com.aistudyloop.ui.components.Tab
 import com.aistudyloop.ui.components.TagCard
 import com.aistudyloop.ui.components.TagShape
+import com.aistudyloop.domain.model.GenerationProgress
 import com.aistudyloop.ui.quiz.QuizFlowScreen
+import com.aistudyloop.ui.study.GenerationVisualizer
 import com.aistudyloop.ui.study.GoalForm
 import com.aistudyloop.ui.study.ProgressScreen
 import com.aistudyloop.ui.study.RoadmapScreen
@@ -66,6 +68,7 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
     val error by model.error.collectAsStateWithLifecycle()
     val feedback by model.feedback.collectAsStateWithLifecycle()
     val attachment by model.attachment.collectAsStateWithLifecycle()
+    val generation by model.generation.collectAsStateWithLifecycle()
     val form = rememberGoalFormState()
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     var review by rememberSaveable { mutableStateOf<ReviewMode?>(null) }
@@ -117,7 +120,7 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
 
     NotebookPaper(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (busy) MarkerProgressBar()
+            if (busy && !creating) MarkerProgressBar()
             error?.let { message ->
                 TagCard(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), borderColor = colors.redPen, contentPadding = 12.dp) {
                     Text(message, style = NotebookTheme.type.body, color = colors.redPen, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -125,6 +128,14 @@ fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
             }
             Box(Modifier.weight(1f)) {
                 when {
+                    showForm && busy && creating -> {
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                            GenerationVisualizer(
+                                goal = form.goal.trim(),
+                                progress = generation ?: GenerationProgress(totalDays = form.days.toIntOrNull() ?: 0),
+                            )
+                        }
+                    }
                     showForm -> {
                         BackHandler(enabled = editing && !busy) { editing = false }
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {

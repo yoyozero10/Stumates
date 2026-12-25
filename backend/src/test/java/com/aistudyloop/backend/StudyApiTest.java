@@ -84,6 +84,21 @@ class StudyApiTest {
         assertEquals(mapper.readTree(PLAN), mapper.readTree(response.getContentAsString(StandardCharsets.UTF_8)));
     }
 
+    @Test void generateStreamEmitsNdjsonEventsAndResult() throws Exception {
+        stub(PLAN);
+        var async = mvc.perform(post("/api/generate-stream").contentType(MediaType.APPLICATION_JSON).content(INPUT))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted())
+                .andReturn();
+        var response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch(async))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        var lines = response.getContentAsString(StandardCharsets.UTF_8).trim().split("\n");
+        assertEquals(2, lines.length);
+        assertEquals("stage", mapper.readTree(lines[0]).path("type").textValue());
+        var result = mapper.readTree(lines[1]);
+        assertEquals("result", result.path("type").textValue());
+        assertEquals(mapper.readTree(PLAN).path("plan"), result.path("plan"));
+    }
+
     @Test void generatesFromGoalAndStudyBudgetWithoutMaterial() throws Exception {
         upstream.expect(requestTo(URL))
                 .andExpect(jsonPath("$.messages[1].content[0].text",

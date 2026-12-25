@@ -3,6 +3,7 @@ package com.aistudyloop.application
 import com.aistudyloop.domain.StudyRepository
 import com.aistudyloop.domain.StudyTutor
 import com.aistudyloop.domain.model.AnswerLabel
+import com.aistudyloop.domain.model.GenerationProgress
 import com.aistudyloop.domain.model.Goal
 import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.domain.model.RoadmapDay
@@ -23,8 +24,8 @@ class StudyLoopService(
     fun today(): LocalDate = LocalDate.now(clock)
 
     /** Generates a roadmap and replaces the current one only after the new plan is validated. */
-    suspend fun createPlan(request: StudyPlanRequest) {
-        val plan = tutor.createPlan(request)
+    suspend fun createPlan(request: StudyPlanRequest, onProgress: (GenerationProgress) -> Unit = {}) {
+        val plan = tutor.createPlan(request, onProgress)
         plan.validate(request.durationDays)
         repository.replacePlan(Goal(aim = request.goal, durationDays = request.durationDays, startDate = today()), plan)
     }
