@@ -27,8 +27,8 @@ class StudyPlanServiceTest {
 
         var result = service.createPlan(new StudyPlanRequest("Learn Python", "", 3, null, "Basic", 25), events::add);
         assertEquals(1, calls.get());
-        assertEquals(3, result.path("plan").size());
-        assertEquals(3, result.path("quizzes").size());
+        assertEquals(3, result.plan().size());
+        assertEquals(3, result.quizzes().size());
         assertEquals(List.of("stage"), events.stream().map(e -> e.get("type")).toList());
     }
 
@@ -50,11 +50,11 @@ class StudyPlanServiceTest {
         var result = service.createPlan(new StudyPlanRequest("Learn Python", "", 8, null, "Basic", 25), events::add);
         assertEquals(1, outlineCalls.get());
         assertEquals(3, chunkCalls.get());
-        assertEquals(8, result.path("plan").size());
-        assertEquals(8, result.path("quizzes").size());
+        assertEquals(8, result.plan().size());
+        assertEquals(8, result.quizzes().size());
         for (int i = 0; i < 8; i++) {
-            assertEquals(i + 1, result.path("plan").get(i).path("day").intValue());
-            assertEquals(i + 1, result.path("quizzes").get(i).path("day").intValue());
+            assertEquals(i + 1, result.plan().get(i).day());
+            assertEquals(i + 1, result.quizzes().get(i).day());
         }
         var types = events.stream().map(e -> e.get("type")).toList();
         assertEquals(List.of("stage", "outline", "chunk", "chunk", "chunk", "stage"), types);
@@ -76,7 +76,7 @@ class StudyPlanServiceTest {
 
         var result = service.createPlan(new StudyPlanRequest("Learn Python", "", 5, null, "Basic", 25));
         assertEquals(2, chunkTwoAttempts.get());
-        assertEquals(5, result.path("plan").size());
+        assertEquals(5, result.plan().size());
     }
 
     @Test void invalidOutlineFailsBeforeSpawningChunks() {

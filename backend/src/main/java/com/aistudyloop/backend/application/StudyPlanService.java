@@ -1,10 +1,11 @@
 package com.aistudyloop.backend.application;
 
 import com.aistudyloop.backend.domain.ExplainRequest;
+import com.aistudyloop.backend.domain.Explanation;
 import com.aistudyloop.backend.domain.InvalidStudyResponseException;
+import com.aistudyloop.backend.domain.PlanOutline;
+import com.aistudyloop.backend.domain.StudyPlan;
 import com.aistudyloop.backend.domain.StudyPlanRequest;
-import com.aistudyloop.backend.domain.StudyResponseRules;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,40 +29,39 @@ public class StudyPlanService {
     private final AiGateway ai;
     private final ObjectMapper mapper;
 
-    public JsonNode createPlan(StudyPlanRequest request) {
+    public StudyPlan createPlan(StudyPlanRequest request) {
         return createPlan(request, event -> {});
     }
 
-    public JsonNode createPlan(StudyPlanRequest request, Consumer<Map<String, Object>> onEvent) {
+    public StudyPlan createPlan(StudyPlanRequest request, Consumer<Map<String, Object>> onEvent) {
         if (request.days() <= CHUNK_DAYS) {
             onEvent.accept(Map.of("type", "stage", "stage", "writing", "totalDays", request.days(), "completedDays", 0));
-            var result = ai.generateJson(StudyPrompts.plan(request, mapper), StudyPrompts.PLAN_SCHEMA, request.pdfBase64());
-            StudyResponseRules.requireValidPlan(result, request.days());
-            return result;
+            var plan = StudyResponseParser.plan(
+                    ai.generateJson(StudyPrompts.plan(request, mapper), StudyPrompts.PLAN_SCHEMA, request.pdfBase64()));
+            plan.requireDays(1, request.days());
+            return plan;
         }
         return createChunkedPlan(request, onEvent);
     }
 
-    public JsonNode explainMistake(ExplainRequest request) {
-        var result = ai.generateJson(StudyPrompts.explanation(request, mapper), StudyPrompts.EXPLANATION_SCHEMA, null);
-        StudyResponseRules.requireExplanation(result);
-        return result;
+    public Explanation explainMistake(ExplainRequest request) {
+        return StudyResponseParser.explanation(
+                ai.generateJson(StudyPrompts.explanation(request, mapper), StudyPrompts.EXPLANATION_SCHEMA, null));
     }
 
     // Long plans exceed a single AI call timeout; generate a compact outline first, then fill 3-day chunks in parallel.
     // shortcut: 61-90 day plans run 3 waves of up to 10 parallel chunks and may still approach the 140s mobile call timeout.
-    private JsonNode createChunkedPlan(StudyPlanRequest request, Consumer<Map<String, Object>> onEvent) {
+    private StudyPlan createChunkedPlan(StudyPlanRequest request, Consumer<Map<String, Object>> onEvent) {
         onEvent.accept(Map.of("type", "stage", "stage", "outline", "totalDays", request.days(), "completedDays", 0));
         var outline = generateOutline(request);
-        var topics = new ArrayList<String>(outline.size());
-        outline.forEach(item -> topics.add(item.path("topic").asText()));
+        var topics = outline.topics().stream().map(PlanOutline.Topic::topic).toList();
         onEvent.accept(Map.of("type", "outline", "totalDays", request.days(), "topics", topics));
 
         var ranges = dayRanges(request.days());
         var completedDays = new AtomicInteger();
         var pool = Executors.newFixedThreadPool(Math.min(ranges.size(), MAX_PARALLEL_CHUNKS));
         try {
-            List<Future<JsonNode>> futures = ranges.stream()
+            List<Future<StudyPlan>> futures = ranges.stream()
                     .map(range -> pool.submit(() -> {
                         var chunk = generateChunk(request, range[0], range[1], outline);
                         int done = completedDays.addAndGet(range[1] - range[0] + 1);
@@ -78,19 +78,20 @@ public class StudyPlanService {
         }
     }
 
-    private JsonNode generateOutline(StudyPlanRequest request) {
-        var outline = ai.generateJson(StudyPrompts.outline(request, mapper), StudyPrompts.OUTLINE_SCHEMA, request.pdfBase64());
-        StudyResponseRules.requireValidOutline(outline, request.days());
-        return outline.path("outline");
+    private PlanOutline generateOutline(StudyPlanRequest request) {
+        var outline = StudyResponseParser.outline(
+                ai.generateJson(StudyPrompts.outline(request, mapper), StudyPrompts.OUTLINE_SCHEMA, request.pdfBase64()));
+        outline.requireDays(request.days());
+        return outline;
     }
 
-    private JsonNode generateChunk(StudyPlanRequest request, int fromDay, int toDay, JsonNode outline) {
+    private StudyPlan generateChunk(StudyPlanRequest request, int fromDay, int toDay, PlanOutline outline) {
         RuntimeException last = null;
         for (int attempt = 0; attempt < CHUNK_ATTEMPTS; attempt++) {
             try {
-                var chunk = ai.generateJson(StudyPrompts.planChunk(request, fromDay, toDay, outline, mapper),
-                        StudyPrompts.PLAN_SCHEMA, request.pdfBase64());
-                StudyResponseRules.requireValidPlanRange(chunk, fromDay, toDay);
+                var chunk = StudyResponseParser.plan(ai.generateJson(
+                        StudyPrompts.planChunk(request, fromDay, toDay, outline, mapper), StudyPrompts.PLAN_SCHEMA, request.pdfBase64()));
+                chunk.requireDays(fromDay, toDay);
                 return chunk;
             } catch (AiException error) {
                 if (!error.isConfigured()) throw error;
@@ -102,16 +103,9 @@ public class StudyPlanService {
         throw last;
     }
 
-    private JsonNode mergeChunks(List<Future<JsonNode>> futures, int totalDays) {
-        var merged = mapper.createObjectNode();
-        var plan = merged.putArray("plan");
-        var quizzes = merged.putArray("quizzes");
-        for (var future : futures) {
-            var chunk = await(future);
-            chunk.path("plan").forEach(plan::add);
-            chunk.path("quizzes").forEach(quizzes::add);
-        }
-        StudyResponseRules.requireValidPlan(merged, totalDays);
+    private StudyPlan mergeChunks(List<Future<StudyPlan>> futures, int totalDays) {
+        var merged = StudyPlan.merge(futures.stream().map(StudyPlanService::await).toList());
+        merged.requireDays(1, totalDays);
         return merged;
     }
 
@@ -123,7 +117,7 @@ public class StudyPlanService {
         return ranges;
     }
 
-    private static JsonNode await(Future<JsonNode> future) {
+    private static StudyPlan await(Future<StudyPlan> future) {
         try {
             return future.get();
         } catch (InterruptedException interrupted) {

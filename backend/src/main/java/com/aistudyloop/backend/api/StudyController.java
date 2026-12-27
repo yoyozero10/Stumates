@@ -2,7 +2,9 @@ package com.aistudyloop.backend.api;
 
 import com.aistudyloop.backend.application.AiException;
 import com.aistudyloop.backend.application.StudyPlanService;
+import com.aistudyloop.backend.domain.Explanation;
 import com.aistudyloop.backend.domain.InvalidStudyResponseException;
+import com.aistudyloop.backend.domain.StudyPlan;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -28,7 +30,7 @@ public class StudyController {
 
     /** Body: goal, timeframe ("N days"), optional material, pdfBase64, level, minutesPerDay. Returns {plan, quizzes}. */
     @PostMapping("/api/generate")
-    JsonNode generate(@RequestBody JsonNode body) {
+    StudyPlan generate(@RequestBody JsonNode body) {
         return service.createPlan(StudyRequestParser.planRequest(body));
     }
 
@@ -40,7 +42,7 @@ public class StudyController {
             var lock = new Object();
             try {
                 var result = service.createPlan(request, event -> writeEvent(out, lock, event));
-                writeEvent(out, lock, Map.of("type", "result", "plan", result.path("plan"), "quizzes", result.path("quizzes")));
+                writeEvent(out, lock, Map.of("type", "result", "plan", result.plan(), "quizzes", result.quizzes()));
             } catch (AiException | InvalidStudyResponseException error) {
                 writeEvent(out, lock, Map.of("type", "error", "error", error.getMessage()));
             } catch (RuntimeException error) {
@@ -52,7 +54,7 @@ public class StudyController {
 
     /** Body: question, userAnswer, correctAnswer, context. Returns {explanation}. */
     @PostMapping("/api/explain")
-    JsonNode explain(@RequestBody JsonNode body) {
+    Explanation explain(@RequestBody JsonNode body) {
         return service.explainMistake(StudyRequestParser.explainRequest(body));
     }
 
