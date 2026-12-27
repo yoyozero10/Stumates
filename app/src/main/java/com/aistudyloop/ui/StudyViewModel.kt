@@ -64,8 +64,8 @@ class StudyViewModel(private val service: StudyLoopService) : ViewModel() {
         if (!_busy.value) _attachment.value = null
     }
 
-    fun createPlan(goal: String, material: String, days: Int, level: String, minutes: Int) = launchAction {
-        _generation.value = GenerationProgress(totalDays = days)
+    fun createPlan(goal: String, material: String, days: Int?, level: String, minutes: Int) = launchAction {
+        _generation.value = GenerationProgress(totalDays = days ?: 0)
         try {
             service.createPlan(
                 StudyPlanRequest(goal.trim(), level.trim(), days, minutes, material, _attachment.value),

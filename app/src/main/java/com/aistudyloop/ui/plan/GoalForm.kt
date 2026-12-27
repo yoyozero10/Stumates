@@ -54,7 +54,7 @@ fun GoalForm(
         LineField(state.goal, { state.goal = it.take(StudyPlanRequest.MAX_GOAL_LENGTH) }, "Kỹ năng hoặc mục tiêu", enabled = enabled, singleLine = false, minLines = 2)
         LineField(state.level, { state.level = it.take(StudyPlanRequest.MAX_LEVEL_LENGTH) }, "Trình độ hiện tại", enabled = enabled)
         LineFieldRow { field ->
-            LineField(state.days, { state.days = it.filter(Char::isDigit).take(2) }, "Số ngày (1–90)", field, error = state.daysError, enabled = enabled, keyboardOptions = number)
+            LineField(state.days, { state.days = it.filter(Char::isDigit).take(2) }, "Số ngày (trống = AI chọn)", field, error = state.daysError, enabled = enabled, keyboardOptions = number)
             LineField(state.minutes, { state.minutes = it.filter(Char::isDigit).take(3) }, "Phút mỗi ngày (1–240)", field, error = state.minutesError, enabled = enabled, keyboardOptions = number)
         }
         LineField(state.material, { state.material = it.take(StudyPlanRequest.MAX_MATERIAL_LENGTH) }, "Tài liệu học (không bắt buộc)", enabled = enabled, singleLine = false, minLines = 3)

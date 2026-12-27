@@ -15,4 +15,10 @@ public record PlanOutline(List<Topic> topics) {
             if (topics.get(i).day() != i + 1 || topics.get(i).topic().isBlank()) throw new InvalidStudyResponseException();
         }
     }
+
+    /** Requires between 1 and {@code maxDays} topics numbered consecutively from 1. */
+    public void requireDaysUpTo(int maxDays) {
+        if (topics.isEmpty() || topics.size() > maxDays) throw new InvalidStudyResponseException();
+        requireDays(topics.size());
+    }
 }

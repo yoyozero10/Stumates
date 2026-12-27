@@ -29,7 +29,7 @@ class StudyLoopServiceTest {
     private fun service(repository: StudyRepository, tutor: StudyTutor, clock: Clock) =
         StudyLoopService(repository, tutor, FakeAttachmentReader(), reminders, clock)
 
-    private fun request(goal: String = "Kotlin", days: Int = 2) =
+    private fun request(goal: String = "Kotlin", days: Int? = 2) =
         StudyPlanRequest(goal = goal, level = "Mới bắt đầu", durationDays = days, minutesPerDay = 25)
 
     @Test fun createPlanValidatesAndReplacesStoredProgress() = runBlocking {
@@ -45,6 +45,18 @@ class StudyLoopServiceTest {
         assertEquals(3, saved.days.size)
         assertEquals(3, saved.quizzes.size)
         assertEquals(1, reminders.scheduleCount)
+    }
+
+    @Test fun createPlanSupportsAutoDaysAndSavesAiChosenDuration() = runBlocking {
+        val repo = FakeStudyRepository()
+        val tutor = FakeStudyTutor(planProvider = { validPlan(7) })
+        val service = service(repo, tutor, clockOn(dayOne))
+
+        service.createPlan(request("Python", days = null))
+
+        val saved = repo.progress()
+        assertEquals(7, saved.goal?.durationDays)
+        assertEquals(7, saved.days.size)
     }
 
     @Test fun createPlanKeepsExistingProgressWhenTutorReturnsInvalidPlan() = runBlocking {

@@ -8,8 +8,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.aistudyloop.domain.model.StudyPlanRequest
 
-/** Values typed into the goal form; survives rotation. Limits come from [StudyPlanRequest]. */
-class GoalFormState(goal: String = "", level: String = StudyPlanRequest.DEFAULT_LEVEL, days: String = "30", minutes: String = "25", material: String = "") {
+/** Values typed into the goal form; survives rotation. Empty [days] lets the AI choose within 1..90. */
+class GoalFormState(goal: String = "", level: String = StudyPlanRequest.DEFAULT_LEVEL, days: String = "", minutes: String = "25", material: String = "") {
     var goal by mutableStateOf(goal)
     var level by mutableStateOf(level)
     var days by mutableStateOf(days)
@@ -25,7 +25,7 @@ class GoalFormState(goal: String = "", level: String = StudyPlanRequest.DEFAULT_
 
     val isValid: Boolean
         get() = goal.isNotBlank() && level.isNotBlank() &&
-            (days.toIntOrNull() ?: 0) in StudyPlanRequest.DURATION_DAYS &&
+            (days.isEmpty() || days.toIntOrNull() in StudyPlanRequest.DURATION_DAYS) &&
             (minutes.toIntOrNull() ?: 0) in StudyPlanRequest.MINUTES_PER_DAY
 
     companion object {

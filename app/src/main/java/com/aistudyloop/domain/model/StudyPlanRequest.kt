@@ -1,10 +1,10 @@
 package com.aistudyloop.domain.model
 
-/** What the learner asks for when creating a roadmap. Limits match the backend. */
+/** What the learner asks for when creating a roadmap. Null [durationDays] lets the AI choose within 1..90. */
 data class StudyPlanRequest(
     val goal: String,
     val level: String,
-    val durationDays: Int,
+    val durationDays: Int? = null,
     val minutesPerDay: Int,
     val material: String = "",
     val attachment: StudyAttachment? = null,
@@ -12,7 +12,7 @@ data class StudyPlanRequest(
     init {
         require(goal.isNotBlank() && goal.length <= MAX_GOAL_LENGTH) { "Invalid goal" }
         require(level.isNotBlank() && level.length <= MAX_LEVEL_LENGTH) { "Invalid level" }
-        require(durationDays in DURATION_DAYS) { "Invalid duration" }
+        require(durationDays == null || durationDays in DURATION_DAYS) { "Invalid duration" }
         require(minutesPerDay in MINUTES_PER_DAY) { "Invalid minutes per day" }
         require(combinedMaterial.length <= MAX_MATERIAL_LENGTH) { "Material too long" }
     }

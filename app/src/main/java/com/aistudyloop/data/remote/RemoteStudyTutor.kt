@@ -26,7 +26,7 @@ class RemoteStudyTutor(
             GenerateRequest(
                 goal = request.goal,
                 material = request.combinedMaterial,
-                timeframe = "${request.durationDays} days",
+                timeframe = request.durationDays?.let { "$it days" },
                 pdfBase64 = request.pdfBase64,
                 level = request.level,
                 minutesPerDay = request.minutesPerDay,
@@ -37,10 +37,10 @@ class RemoteStudyTutor(
 
     internal fun readPlanStream(
         reader: BufferedReader,
-        totalDays: Int,
+        totalDays: Int?,
         onProgress: (GenerationProgress) -> Unit,
     ): StudyPlan {
-        var progress = GenerationProgress(GenerationStage.Connecting, totalDays = totalDays)
+        var progress = GenerationProgress(GenerationStage.Connecting, totalDays = totalDays ?: 0)
         onProgress(progress)
         var finalPlan: StudyPlan? = null
         reader.forEachLine { raw ->
@@ -56,13 +56,17 @@ class RemoteStudyTutor(
                     }
                     progress = progress.copy(
                         stage = stage,
+                        totalDays = obj.get("totalDays")?.asInt?.takeIf { it > 0 } ?: progress.totalDays,
                         completedDays = obj.get("completedDays")?.asInt ?: progress.completedDays,
                     )
                     onProgress(progress)
                 }
                 "outline" -> {
                     val topics = obj.getAsJsonArray("topics")?.map { it.asString }.orEmpty()
-                    progress = progress.copy(stage = GenerationStage.WritingDays, topics = topics)
+                    val resolvedTotal = obj.get("totalDays")?.asInt?.takeIf { it > 0 }
+                        ?: topics.size.takeIf { it > 0 }
+                        ?: progress.totalDays
+                    progress = progress.copy(stage = GenerationStage.WritingDays, totalDays = resolvedTotal, topics = topics)
                     onProgress(progress)
                 }
                 "chunk" -> {
@@ -72,6 +76,7 @@ class RemoteStudyTutor(
                     val doneSet = progress.doneDayNumbers + newlyDone
                     progress = progress.copy(
                         stage = GenerationStage.WritingDays,
+                        totalDays = obj.get("totalDays")?.asInt?.takeIf { it > 0 } ?: progress.totalDays,
                         completedDays = obj.get("completedDays")?.asInt ?: doneSet.size,
                         doneDayNumbers = doneSet,
                     )

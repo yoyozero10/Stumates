@@ -12,7 +12,10 @@ class StudyPlanTest {
     private val quiz = StudyPlan.PlannedQuiz(1, "Q", listOf("A. GET", "B. POST", "C. PUT", "D. PATCH"), AnswerLabel.A, "why")
     private val plan = StudyPlan(listOf(StudyPlan.PlannedDay(1, "HTTP", listOf("Read"))), listOf(quiz))
 
-    @Test fun validPlanPasses() = plan.validate(1)
+    @Test fun validPlanPasses() {
+        plan.validate(1)
+        plan.validate(null)
+    }
 
     @Test fun rejectsIncompleteOrMalformedPlans() {
         val invalid = listOf(

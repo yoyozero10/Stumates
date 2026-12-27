@@ -5,7 +5,7 @@ package com.aistudyloop.data.remote
 data class GenerateRequest(
     val goal: String,
     val material: String,
-    val timeframe: String,
+    val timeframe: String?,
     val pdfBase64: String?,
     val level: String,
     val minutesPerDay: Int,

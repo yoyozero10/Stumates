@@ -60,6 +60,34 @@ class StudyPlanServiceTest {
         assertEquals(List.of("stage", "outline", "chunk", "chunk", "chunk", "stage"), types);
     }
 
+    @Test void autoDaysLetsAiChooseOutlineLengthAndGeneratesChunks() {
+        var events = new CopyOnWriteArrayList<Map<String, Object>>();
+        var service = new StudyPlanService((prompt, schema, pdf) -> {
+            if (schema == StudyPrompts.OUTLINE_SCHEMA) return validOutline(5);
+            var match = RANGE.matcher(prompt);
+            assertTrue(match.find(), "Chunk prompt must contain day range");
+            return validChunk(Integer.parseInt(match.group(1)), Integer.parseInt(match.group(2)));
+        }, mapper);
+
+        var result = service.createPlan(new StudyPlanRequest("Learn Python", "", null, null, "Basic", 25), events::add);
+        assertEquals(5, result.plan().size());
+        assertEquals(5, result.quizzes().size());
+        assertEquals(0, events.get(0).get("totalDays"));
+        assertEquals("outline", events.get(1).get("type"));
+        assertEquals(5, events.get(1).get("totalDays"));
+        assertEquals(List.of("stage", "outline", "chunk", "chunk", "stage"), events.stream().map(e -> e.get("type")).toList());
+    }
+
+    @Test void autoDaysRejectsEmptyOrOverLimitOutline() {
+        var emptyService = new StudyPlanService((prompt, schema, pdf) -> validOutline(0), mapper);
+        assertThrows(InvalidStudyResponseException.class,
+                () -> emptyService.createPlan(new StudyPlanRequest("Learn Python", "", null, null, "Basic", 25)));
+
+        var tooLongService = new StudyPlanService((prompt, schema, pdf) -> validOutline(91), mapper);
+        assertThrows(InvalidStudyResponseException.class,
+                () -> tooLongService.createPlan(new StudyPlanRequest("Learn Python", "", null, null, "Basic", 25)));
+    }
+
     @Test void retriesChunkOnceOnInvalidAiResponse() {
         var chunkTwoAttempts = new AtomicInteger();
         var service = new StudyPlanService((prompt, schema, pdf) -> {

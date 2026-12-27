@@ -5,10 +5,11 @@ import java.util.Arrays;
 import java.util.Base64;
 
 /**
- * A request for a roadmap of {@code days} days. Text lengths are checked while parsing; the
- * constructor enforces ranges and that {@code pdfBase64} (optional) is a real PDF of at most 5 MB.
+ * A request for a roadmap of {@code days} days (or {@code null} to let the AI decide within 1..90).
+ * Text lengths are checked while parsing; the constructor enforces ranges and that {@code pdfBase64}
+ * (optional) is a real PDF of at most 5 MB.
  */
-public record StudyPlanRequest(String goal, String material, int days, String pdfBase64, String level, int minutesPerDay) {
+public record StudyPlanRequest(String goal, String material, Integer days, String pdfBase64, String level, int minutesPerDay) {
     public static final int MAX_GOAL_LENGTH = 500;
     public static final int MAX_MATERIAL_LENGTH = 100_000;
     public static final int MAX_LEVEL_LENGTH = 100;
@@ -25,10 +26,14 @@ public record StudyPlanRequest(String goal, String material, int days, String pd
         if (material == null) material = "";
         if (level == null) level = DEFAULT_LEVEL;
         if (level.isBlank()) throw new InvalidStudyRequestException("Invalid level");
-        if (days < 1 || days > MAX_DAYS) throw new InvalidStudyRequestException("Invalid timeframe (1–90 days)");
+        if (days != null && (days < 1 || days > MAX_DAYS)) throw new InvalidStudyRequestException("Invalid timeframe (1–90 days)");
         if (minutesPerDay < 1 || minutesPerDay > MAX_MINUTES_PER_DAY)
             throw new InvalidStudyRequestException("Invalid minutesPerDay (1–240)");
         if (pdfBase64 != null) requirePdf(pdfBase64);
+    }
+
+    public boolean isAutoDays() {
+        return days == null;
     }
 
     private static void requirePdf(String base64) {

@@ -99,7 +99,7 @@ private fun GoalFormPage(model: StudyViewModel, form: GoalFormState, hasGoal: Bo
     val attachment by model.attachment.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { model.importFile(it.toString()) } }
     var confirmReplace by remember { mutableStateOf(false) }
-    fun createPlan() = model.createPlan(form.goal, form.material, form.days.toInt(), form.level, form.minutes.toInt())
+    fun createPlan() = model.createPlan(form.goal, form.material, form.days.toIntOrNull(), form.level, form.minutes.toInt())
 
     BackHandler(enabled = navigation.editingGoal && !busy, onBack = navigation::cancelGoalEdit)
     ScrollingPage {

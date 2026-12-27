@@ -12,13 +12,15 @@ data class StudyPlan(val days: List<PlannedDay>, val quizzes: List<PlannedQuiz>)
         val explanation: String,
     )
 
-    /** Requires exactly [durationDays] numbered days, each with tasks and at least one well-formed quiz. */
-    fun validate(durationDays: Int) {
-        require(days.map { it.dayNumber } == (1..durationDays).toList()) { "Plan days must be numbered 1..$durationDays" }
+    /** Requires [durationDays] (or 1..90 when null) numbered days, each with tasks and at least one well-formed quiz. */
+    fun validate(durationDays: Int? = null) {
+        val expected = durationDays ?: days.size
+        require(expected in StudyPlanRequest.DURATION_DAYS) { "Plan days must be in ${StudyPlanRequest.DURATION_DAYS}" }
+        require(days.map { it.dayNumber } == (1..expected).toList()) { "Plan days must be numbered 1..$expected" }
         require(days.all { it.topic.isNotBlank() && it.tasks.isNotEmpty() && it.tasks.all(String::isNotBlank) }) { "Empty day" }
-        require(quizzes.size in durationDays..durationDays * MAX_QUIZZES_PER_DAY) { "Unexpected quiz count" }
-        require((1..durationDays).all { day -> quizzes.any { it.dayNumber == day } }) { "Every day needs a quiz" }
-        require(quizzes.all { it.isWellFormed(durationDays) }) { "Malformed quiz" }
+        require(quizzes.size in expected..expected * MAX_QUIZZES_PER_DAY) { "Unexpected quiz count" }
+        require((1..expected).all { day -> quizzes.any { it.dayNumber == day } }) { "Every day needs a quiz" }
+        require(quizzes.all { it.isWellFormed(expected) }) { "Malformed quiz" }
     }
 
     private fun PlannedQuiz.isWellFormed(durationDays: Int): Boolean {

@@ -19,7 +19,7 @@ final class StudyRequestParser {
         requireObject(body);
         var goal = text(body, "goal", MAX_GOAL_LENGTH, true);
         var material = text(body, "material", MAX_MATERIAL_LENGTH, false);
-        var timeframe = text(body, "timeframe", MAX_TIMEFRAME_LENGTH, true);
+        var timeframe = text(body, "timeframe", MAX_TIMEFRAME_LENGTH, false);
         var pdf = text(body, "pdfBase64", MAX_PDF_BASE64_LENGTH, false);
         var level = text(body, "level", MAX_LEVEL_LENGTH, false);
         return new StudyPlanRequest(goal, material, days(timeframe), pdf, level, minutesPerDay(body.path("minutesPerDay")));
@@ -34,8 +34,9 @@ final class StudyRequestParser {
                 text(body, "context", ExplainRequest.MAX_FIELD_LENGTH, true));
     }
 
-    /** "N days" → N, or 0 (rejected by the domain) when the format is wrong. */
-    private static int days(String timeframe) {
+    /** "N days" → N, null/blank → null (AI decides), or 0 (rejected by the domain) when the format is wrong. */
+    private static Integer days(String timeframe) {
+        if (timeframe == null || timeframe.isBlank()) return null;
         var match = TIMEFRAME.matcher(timeframe.trim());
         return match.matches() ? Integer.parseInt(match.group(1)) : 0;
     }

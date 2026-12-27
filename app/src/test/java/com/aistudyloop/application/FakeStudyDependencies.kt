@@ -55,7 +55,7 @@ internal class FakeStudyRepository(initial: StudyProgress = StudyProgress()) : S
 
 /** Programmable [StudyTutor] double for testing [StudyLoopService] without HTTP calls. */
 internal class FakeStudyTutor(
-    var planProvider: (StudyPlanRequest) -> StudyPlan = { validPlan(it.durationDays) },
+    var planProvider: (StudyPlanRequest) -> StudyPlan = { validPlan(it.durationDays ?: 5) },
     var explanationProvider: (Quiz, String) -> String = { _, _ -> "AI explanation" },
 ) : StudyTutor {
     override suspend fun createPlan(request: StudyPlanRequest, onProgress: (GenerationProgress) -> Unit): StudyPlan = planProvider(request)

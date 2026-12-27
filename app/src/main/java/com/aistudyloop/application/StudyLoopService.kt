@@ -37,7 +37,7 @@ class StudyLoopService(
     suspend fun createPlan(request: StudyPlanRequest, onProgress: (GenerationProgress) -> Unit = {}) {
         val plan = tutor.createPlan(request, onProgress)
         plan.validate(request.durationDays)
-        repository.replacePlan(Goal(aim = request.goal, durationDays = request.durationDays, startDate = today()), plan)
+        repository.replacePlan(Goal(aim = request.goal, durationDays = plan.days.size, startDate = today()), plan)
         reminders.schedule()
     }
 

@@ -111,6 +111,17 @@ class StudyApiTest {
         assertEquals(mapper.readTree(PLAN), mapper.readTree(response.getContentAsString(StandardCharsets.UTF_8)));
     }
 
+    @Test void generatesAutoDaysWhenTimeframeOmitted() throws Exception {
+        stub("""
+                {"outline":[{"day":1,"topic":"HTTP"}]}
+                """);
+        stub(PLAN);
+        var response = mvc.perform(post("/api/generate").contentType(MediaType.APPLICATION_JSON).content("""
+                {"goal":"Learn HTTP","material":"GET reads resources"}
+                """)).andExpect(status().isOk()).andReturn().getResponse();
+        assertEquals(mapper.readTree(PLAN), mapper.readTree(response.getContentAsString(StandardCharsets.UTF_8)));
+    }
+
     @Test void explainPreservesContract() throws Exception {
         stub("{\"explanation\":\"Dùng GET để đọc tài nguyên.\"}");
         var response = mvc.perform(post("/api/explain").contentType(MediaType.APPLICATION_JSON).content(EXPLAIN))

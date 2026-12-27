@@ -34,7 +34,7 @@ public class StudyPlanService {
     }
 
     public StudyPlan createPlan(StudyPlanRequest request, Consumer<Map<String, Object>> onEvent) {
-        if (request.days() <= CHUNK_DAYS) {
+        if (!request.isAutoDays() && request.days() <= CHUNK_DAYS) {
             onEvent.accept(Map.of("type", "stage", "stage", "writing", "totalDays", request.days(), "completedDays", 0));
             var plan = StudyResponseParser.plan(
                     ai.generateJson(StudyPrompts.plan(request, mapper), StudyPrompts.PLAN_SCHEMA, request.pdfBase64()));
@@ -52,12 +52,14 @@ public class StudyPlanService {
     // Long plans exceed a single AI call timeout; generate a compact outline first, then fill 3-day chunks in parallel.
     // shortcut: 61-90 day plans run 3 waves of up to 10 parallel chunks and may still approach the 140s mobile call timeout.
     private StudyPlan createChunkedPlan(StudyPlanRequest request, Consumer<Map<String, Object>> onEvent) {
-        onEvent.accept(Map.of("type", "stage", "stage", "outline", "totalDays", request.days(), "completedDays", 0));
+        int initialTotal = request.isAutoDays() ? 0 : request.days();
+        onEvent.accept(Map.of("type", "stage", "stage", "outline", "totalDays", initialTotal, "completedDays", 0));
         var outline = generateOutline(request);
+        int totalDays = outline.topics().size();
         var topics = outline.topics().stream().map(PlanOutline.Topic::topic).toList();
-        onEvent.accept(Map.of("type", "outline", "totalDays", request.days(), "topics", topics));
+        onEvent.accept(Map.of("type", "outline", "totalDays", totalDays, "topics", topics));
 
-        var ranges = dayRanges(request.days());
+        var ranges = dayRanges(totalDays);
         var completedDays = new AtomicInteger();
         var pool = Executors.newFixedThreadPool(Math.min(ranges.size(), MAX_PARALLEL_CHUNKS));
         try {
@@ -66,12 +68,12 @@ public class StudyPlanService {
                         var chunk = generateChunk(request, range[0], range[1], outline);
                         int done = completedDays.addAndGet(range[1] - range[0] + 1);
                         onEvent.accept(Map.of("type", "chunk", "fromDay", range[0], "toDay", range[1],
-                                "completedDays", done, "totalDays", request.days()));
+                                "completedDays", done, "totalDays", totalDays));
                         return chunk;
                     }))
                     .toList();
-            var merged = mergeChunks(futures, request.days());
-            onEvent.accept(Map.of("type", "stage", "stage", "finalizing", "totalDays", request.days(), "completedDays", request.days()));
+            var merged = mergeChunks(futures, totalDays);
+            onEvent.accept(Map.of("type", "stage", "stage", "finalizing", "totalDays", totalDays, "completedDays", totalDays));
             return merged;
         } finally {
             pool.shutdownNow();
@@ -81,7 +83,8 @@ public class StudyPlanService {
     private PlanOutline generateOutline(StudyPlanRequest request) {
         var outline = StudyResponseParser.outline(
                 ai.generateJson(StudyPrompts.outline(request, mapper), StudyPrompts.OUTLINE_SCHEMA, request.pdfBase64()));
-        outline.requireDays(request.days());
+        if (request.isAutoDays()) outline.requireDaysUpTo(StudyPlanRequest.MAX_DAYS);
+        else outline.requireDays(request.days());
         return outline;
     }
 

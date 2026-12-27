@@ -73,7 +73,9 @@ fun GenerationVisualizer(
     val percent = (progress.barFraction * 100f).roundToInt().coerceIn(0, 100)
     val statusLine = when (progress.stage) {
         GenerationStage.Connecting -> "Đang kết nối tới máy chủ AI…"
-        GenerationStage.Outline -> "Đang lập dàn ý tổng thể cho ${progress.totalDays} ngày…"
+        GenerationStage.Outline ->
+            if (progress.totalDays > 0) "Đang lập dàn ý tổng thể cho ${progress.totalDays} ngày…"
+            else "Đang chọn số ngày và lập dàn ý tổng thể…"
         GenerationStage.WritingDays ->
             if (progress.completedDays > 0 && progress.totalDays > 0)
                 "Đã soạn xong ${progress.completedDays}/${progress.totalDays} ngày"
@@ -119,8 +121,11 @@ fun GenerationVisualizer(
             MarkerProgressBar(progress = progress.barFraction, contentDescription = "Tiến độ tạo lộ trình $percent%")
             Spacer(Modifier.size(10.dp))
             Text(
-                if (progress.totalDays > 3) "Hệ thống đang chia thành từng cụm 3 ngày chạy song song để tạo nhanh hơn."
-                else "AI đang soạn bài học, bài thực hành và 3 câu quiz cho từng ngày.",
+                when {
+                    progress.totalDays == 0 -> "AI đang phân tích mục tiêu để chọn số ngày và chia cụm 3 ngày chạy song song."
+                    progress.totalDays > 3 -> "Hệ thống đang chia thành từng cụm 3 ngày chạy song song để tạo nhanh hơn."
+                    else -> "AI đang soạn bài học, bài thực hành và bộ câu hỏi quiz cho từng ngày."
+                },
                 style = type.label,
                 color = colors.inkMuted,
             )
@@ -145,7 +150,7 @@ fun GenerationVisualizer(
                     detail = when {
                         writingDone -> "Hoàn tất ${progress.totalDays}/${progress.totalDays} ngày"
                         progress.completedDays > 0 -> "Đã xong ${progress.completedDays}/${progress.totalDays} ngày"
-                        else -> "Đang viết mục tiêu, bài tập và 3 quiz/ngày"
+                        else -> "Đang viết mục tiêu, bài tập và câu hỏi quiz phù hợp từng ngày"
                     },
                     done = writingDone,
                     active = progress.stage == GenerationStage.WritingDays,

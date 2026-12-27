@@ -14,6 +14,8 @@ class StudyPlanRequestTest {
         assertEquals(StudyPlanRequest.DEFAULT_LEVEL, req.level());
 
         assertDoesNotThrow(() -> new StudyPlanRequest("Goal", "", 90, null, "Intermediate", 240));
+        var autoReq = new StudyPlanRequest("Goal", "", null, null, "Intermediate", 25);
+        assertTrue(autoReq.isAutoDays());
         assertThrows(InvalidStudyRequestException.class, () -> new StudyPlanRequest("  ", "", 5, null, "Basic", 20));
         assertThrows(InvalidStudyRequestException.class, () -> new StudyPlanRequest("Goal", "", 0, null, "Basic", 20));
         assertThrows(InvalidStudyRequestException.class, () -> new StudyPlanRequest("Goal", "", 91, null, "Basic", 20));
