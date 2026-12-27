@@ -1,7 +1,7 @@
 package com.aistudyloop.domain
 
 import com.aistudyloop.domain.model.AnswerLabel
-import com.aistudyloop.domain.model.DayStats
+import com.aistudyloop.domain.model.QuizStats
 import com.aistudyloop.domain.model.Goal
 import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.domain.model.RoadmapDay
@@ -28,8 +28,8 @@ class StudyProgressStatsTest {
 
 
     @Test fun dayStatsCountsAnsweredAndCorrect() {
-        assertEquals(DayStats(answered = 2, correct = 1, total = 2), halfAnswered.dayStats(1))
-        assertEquals(DayStats(0, 0, 1), halfAnswered.dayStats(2))
+        assertEquals(QuizStats(answered = 2, correct = 1, total = 2), halfAnswered.dayStats(1))
+        assertEquals(QuizStats(0, 0, 1), halfAnswered.dayStats(2))
     }
 
     @Test fun accuracyIsNullUntilSomethingIsAnswered() {

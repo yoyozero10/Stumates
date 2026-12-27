@@ -1,7 +1,8 @@
 package com.aistudyloop.ui.quiz
 
-import com.aistudyloop.domain.model.POINTS_PER_CORRECT_ANSWER
 import com.aistudyloop.domain.model.Quiz
+import com.aistudyloop.domain.model.mistakes
+import com.aistudyloop.domain.model.stats
 import kotlin.math.roundToInt
 
 /** Pure summary of a single day's quiz session for the progress bar and end-of-day review card. */
@@ -12,6 +13,8 @@ data class QuizSummary(
     val pointsEarned: Int,
     val accuracyPercent: Int,
     val mistakes: List<Quiz>,
+    /** Correct answers in a row, ending with the latest answered quiz. */
+    val combo: Int,
 ) {
     /** Fraction of questions answered in [0f, 1f], safe when [total] is zero. */
     val progress: Float get() = if (total == 0) 0f else answered.toFloat() / total
@@ -19,17 +22,15 @@ data class QuizSummary(
 
 /** Summarizes [quizzes] without mutating state or touching storage. */
 fun quizSummary(quizzes: List<Quiz>): QuizSummary {
-    val total = quizzes.size
-    val answered = quizzes.count { it.isAnswered }
-    val correct = quizzes.count { it.isCorrect == true }
-    val accuracy = if (total == 0) 0 else ((correct * 100.0) / total).roundToInt()
+    val stats = quizzes.stats()
     return QuizSummary(
-        total = total,
-        answered = answered,
-        correct = correct,
-        pointsEarned = correct * POINTS_PER_CORRECT_ANSWER,
-        accuracyPercent = accuracy,
-        mistakes = quizzes.filter { it.isCorrect == false },
+        total = stats.total,
+        answered = stats.answered,
+        correct = stats.correct,
+        pointsEarned = stats.score,
+        accuracyPercent = if (stats.total == 0) 0 else (stats.correct * 100.0 / stats.total).roundToInt(),
+        mistakes = quizzes.mistakes(),
+        combo = quizzes.filter { it.isAnswered }.takeLastWhile { it.isCorrect == true }.size,
     )
 }
 

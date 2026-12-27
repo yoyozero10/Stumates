@@ -1,7 +1,5 @@
 package com.aistudyloop.ui
 
-import android.Manifest
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,7 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,6 +27,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aistudyloop.domain.model.GenerationProgress
+import com.aistudyloop.domain.model.RoadmapDay
+import com.aistudyloop.domain.model.StudyProgress
 import com.aistudyloop.ui.components.InkTextButton
 import com.aistudyloop.ui.components.MarkerProgressBar
 import com.aistudyloop.ui.components.NotebookDock
@@ -37,179 +37,167 @@ import com.aistudyloop.ui.components.NotebookPaper
 import com.aistudyloop.ui.components.Tab
 import com.aistudyloop.ui.components.TagCard
 import com.aistudyloop.ui.components.TagShape
-import com.aistudyloop.domain.model.GenerationProgress
+import com.aistudyloop.ui.plan.GenerationVisualizer
+import com.aistudyloop.ui.plan.GoalForm
+import com.aistudyloop.ui.plan.GoalFormState
+import com.aistudyloop.ui.plan.rememberGoalFormState
+import com.aistudyloop.ui.progress.ProgressScreen
 import com.aistudyloop.ui.quiz.QuizFlowScreen
-import com.aistudyloop.ui.study.GenerationVisualizer
-import com.aistudyloop.ui.study.GoalForm
-import com.aistudyloop.ui.study.ProgressScreen
-import com.aistudyloop.ui.study.RoadmapScreen
-import com.aistudyloop.ui.study.ReviewMode
-import com.aistudyloop.ui.study.ReviewScreen
-import com.aistudyloop.ui.study.StudyViewModel
-import com.aistudyloop.ui.study.TodayScreen
-import com.aistudyloop.ui.study.rememberGoalFormState
-import com.aistudyloop.ui.study.todayStatus
+import com.aistudyloop.ui.review.ReviewScreen
+import com.aistudyloop.ui.roadmap.RoadmapScreen
 import com.aistudyloop.ui.theme.NotebookTheme
+import com.aistudyloop.ui.today.TodayScreen
+import com.aistudyloop.ui.today.todayStatus
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 
-private const val REMINDER_ON = "Đã bật nhắc học, khoảng 20:00 mỗi ngày."
-private const val REMINDER_DENIED = "Chưa được cấp quyền thông báo. Có thể bật lại trong Cài đặt Android."
 private const val STAMP_BUMP_MS = 800L
+private val AttachmentTypes = arrayOf("application/pdf", "text/plain")
 
 /**
- * Root screen. Shows the goal form when there is no plan (or a new one is being made), the
- * full-screen quiz while it is open, and otherwise the tabs with the bottom dock.
+ * Root screen: collects state from [model] and shows the [AppScreen] chosen by [AppNavigation].
+ * The only composable that knows the view model; screens receive data and callbacks.
  */
 @Composable
 fun App(model: StudyViewModel = viewModel(factory = StudyViewModel.Factory)) {
-    val colors = NotebookTheme.colors
     val progress by model.progress.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
-    val feedback by model.feedback.collectAsStateWithLifecycle()
-    val attachment by model.attachment.collectAsStateWithLifecycle()
     val generation by model.generation.collectAsStateWithLifecycle()
+    val navigation = rememberAppNavigation()
     val form = rememberGoalFormState()
-    var tab by rememberSaveable { mutableStateOf(Tab.Today) }
-    var review by rememberSaveable { mutableStateOf<ReviewMode?>(null) }
-    var openQuizDay by rememberSaveable { mutableStateOf<Int?>(null) }
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var creating by remember { mutableStateOf(false) }
-    var confirmReplace by remember { mutableStateOf(false) }
-    var notificationMessage by remember { mutableStateOf<String?>(null) }
-    var bumpedDay by remember { mutableStateOf<Int?>(null) }
+    val reminder = rememberReminderPermission(onGranted = model::enableReminders)
     var today by remember { mutableStateOf(model.today()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { today = model.today() }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::importFile) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) model.enableReminders()
-        notificationMessage = if (granted) REMINDER_ON else REMINDER_DENIED
-    }
-    fun enableReminders() {
-        if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else { model.enableReminders(); notificationMessage = REMINDER_ON }
-    }
-    fun createPlan() {
-        model.createPlan(form.goal, form.material, form.days.toInt(), form.level, form.minutes.toInt())
-        creating = true
-        confirmReplace = false
+    LaunchedEffect(model) { model.events.collect(navigation::onEvent) }
+    LaunchedEffect(navigation.celebratedDay) {
+        if (navigation.celebratedDay != null) { delay(STAMP_BUMP_MS); navigation.endCelebration() }
     }
 
-    // Leave the quiz and celebrate on the Today tab once a day has been completed.
-    LaunchedEffect(model) {
-        model.dayCompleted.collect { day ->
-            if (openQuizDay == day) openQuizDay = null
-            tab = Tab.Today
-            bumpedDay = day
-        }
-    }
-    LaunchedEffect(bumpedDay) { if (bumpedDay != null) { delay(STAMP_BUMP_MS); bumpedDay = null } }
-    // Close the form only once the new plan was really created; on failure it stays with the error.
-    LaunchedEffect(busy) {
-        if (creating && !busy) {
-            if (error == null) { editing = false; openQuizDay = null; tab = Tab.Today }
-            creating = false
-        }
-    }
-
-    val active = progress.activeDay
-    val quizDay = active?.takeIf { it.dayNumber == openQuizDay && progress.isActiveDayUnlocked(today) }
-    val showForm = progress.goal == null || editing
-    val canEditGoal = !busy && feedback == null
-
+    val screen = navigation.screen(progress, today, generating = generation != null)
     NotebookPaper(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (busy && !creating) MarkerProgressBar()
-            error?.let { message ->
-                TagCard(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), borderColor = colors.redPen, contentPadding = 12.dp) {
-                    Text(message, style = NotebookTheme.type.body, color = colors.redPen, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                }
-            }
+            if (busy && generation == null) MarkerProgressBar()
+            error?.let { ErrorCard(it) }
             Box(Modifier.weight(1f)) {
-                when {
-                    showForm && busy && creating -> {
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                            GenerationVisualizer(
-                                goal = form.goal.trim(),
-                                progress = generation ?: GenerationProgress(totalDays = form.days.toIntOrNull() ?: 0),
-                            )
-                        }
+                when (screen) {
+                    AppScreen.Generating -> ScrollingPage {
+                        GenerationVisualizer(goal = form.goal.trim(), progress = generation ?: GenerationProgress())
                     }
-                    showForm -> {
-                        BackHandler(enabled = editing && !busy) { editing = false }
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                            GoalForm(
-                                state = form,
-                                attachment = attachment,
-                                hasGoal = progress.goal != null,
-                                enabled = !busy,
-                                onPickFile = { picker.launch(arrayOf("application/pdf", "text/plain")) },
-                                onClearFile = model::clearAttachment,
-                                onSubmit = { if (progress.goal != null) confirmReplace = true else createPlan() },
-                                onCancel = if (editing) ({ editing = false }) else null,
-                                busy = busy && creating,
-                            )
-                        }
-                    }
-                    quizDay != null -> QuizFlowScreen(
-                        day = quizDay,
-                        quizzes = progress.quizzesFor(quizDay.dayNumber),
-                        feedback = feedback,
-                        busy = busy,
-                        onAnswer = { quiz, letter -> model.answer(quiz, letter, quizDay.summary) },
-                        onNext = model::next,
-                        onCompleteDay = { model.completeDay(quizDay.dayNumber) },
-                        onClose = { openQuizDay = null },
-                    )
-                    else -> {
-                        BackHandler(enabled = tab != Tab.Today) { tab = Tab.Today }
-                        when (tab) {
-                            Tab.Today -> todayStatus(progress, today, feedback != null)?.let { status ->
-                                TodayScreen(
-                                    progress = progress,
-                                    today = today,
-                                    status = status,
-                                    busy = busy,
-                                    streakBumped = bumpedDay != null,
-                                    onOpenQuiz = { openQuizDay = active?.dayNumber },
-                                    onRoadmap = { tab = Tab.Roadmap },
-                                    onProgress = { tab = Tab.Progress },
-                                    onReview = { review = it; tab = Tab.Review },
-                                    onCompleteDay = { active?.let { model.completeDay(it.dayNumber) } },
-                                    onNewGoal = { editing = true },
-                                )
-                            }
-                            Tab.Roadmap -> RoadmapScreen(
-                                progress, today, canEditGoal,
-                                onNewGoal = { editing = true },
-                                onContinue = {
-                                    tab = Tab.Today
-                                    openQuizDay = active?.dayNumber
-                                },
-                            )
-                            Tab.Review -> ReviewScreen(progress, review, onSelect = { review = it })
-                            Tab.Progress -> ProgressScreen(progress, today, notificationMessage, onEnableReminders = ::enableReminders)
-                        }
-                    }
+                    AppScreen.GoalForm -> GoalFormPage(model, form, hasGoal = progress.goal != null, busy, navigation)
+                    is AppScreen.Quiz -> QuizPage(model, progress, screen.day, busy, onClose = navigation::closeQuiz)
+                    AppScreen.Tabs -> TabPage(model, progress, today, busy, navigation, reminder)
                 }
             }
-            if (!showForm && quizDay == null) NotebookDock(tab, onSelect = {
-                review = null
-                tab = it
-            })
+            if (screen == AppScreen.Tabs) NotebookDock(navigation.tab, onSelect = navigation::selectTab)
         }
     }
+}
 
-    if (confirmReplace) AlertDialog(
-        onDismissRequest = { confirmReplace = false },
+@Composable
+private fun GoalFormPage(model: StudyViewModel, form: GoalFormState, hasGoal: Boolean, busy: Boolean, navigation: AppNavigation) {
+    val attachment by model.attachment.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { model.importFile(it.toString()) } }
+    var confirmReplace by remember { mutableStateOf(false) }
+    fun createPlan() = model.createPlan(form.goal, form.material, form.days.toInt(), form.level, form.minutes.toInt())
+
+    BackHandler(enabled = navigation.editingGoal && !busy, onBack = navigation::cancelGoalEdit)
+    ScrollingPage {
+        GoalForm(
+            state = form,
+            attachment = attachment,
+            hasGoal = hasGoal,
+            enabled = !busy,
+            onPickFile = { picker.launch(AttachmentTypes) },
+            onClearFile = model::clearAttachment,
+            onSubmit = { if (hasGoal) confirmReplace = true else createPlan() },
+            onCancel = if (navigation.editingGoal) navigation::cancelGoalEdit else null,
+        )
+    }
+    if (confirmReplace) ReplacePlanDialog(
+        onConfirm = { confirmReplace = false; createPlan() },
+        onDismiss = { confirmReplace = false },
+    )
+}
+
+@Composable
+private fun QuizPage(model: StudyViewModel, progress: StudyProgress, day: RoadmapDay, busy: Boolean, onClose: () -> Unit) {
+    val feedback by model.feedback.collectAsStateWithLifecycle()
+    QuizFlowScreen(
+        day = day,
+        quizzes = progress.quizzesFor(day.dayNumber),
+        feedback = feedback,
+        busy = busy,
+        onAnswer = { quiz, letter -> model.answer(quiz, letter, day.summary) },
+        onNext = model::next,
+        onCompleteDay = { model.completeDay(day.dayNumber) },
+        onClose = onClose,
+    )
+}
+
+@Composable
+private fun TabPage(
+    model: StudyViewModel,
+    progress: StudyProgress,
+    today: LocalDate,
+    busy: Boolean,
+    navigation: AppNavigation,
+    reminder: ReminderPermission,
+) {
+    val feedback by model.feedback.collectAsStateWithLifecycle()
+    val active = progress.activeDay
+    BackHandler(enabled = navigation.tab != Tab.Today) { navigation.selectTab(Tab.Today) }
+    when (navigation.tab) {
+        Tab.Today -> todayStatus(progress, today, feedback != null)?.let { status ->
+            TodayScreen(
+                progress = progress,
+                today = today,
+                status = status,
+                busy = busy,
+                streakBumped = navigation.celebratedDay != null,
+                onOpenQuiz = { navigation.openQuiz(active) },
+                onRoadmap = { navigation.selectTab(Tab.Roadmap) },
+                onProgress = { navigation.selectTab(Tab.Progress) },
+                onReview = navigation::openReview,
+                onCompleteDay = { active?.let { model.completeDay(it.dayNumber) } },
+                onNewGoal = navigation::editGoal,
+            )
+        }
+        Tab.Roadmap -> RoadmapScreen(
+            progress, today, canEditGoal = !busy && feedback == null,
+            onNewGoal = navigation::editGoal,
+            onContinue = { navigation.openQuiz(active) },
+        )
+        Tab.Review -> ReviewScreen(progress, navigation.review, onSelect = navigation::openReview)
+        Tab.Progress -> ProgressScreen(progress, today, reminder.message, onEnableReminders = reminder.request)
+    }
+}
+
+@Composable
+private fun ScrollingPage(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) { content() }
+}
+
+@Composable
+private fun ErrorCard(message: String) {
+    val colors = NotebookTheme.colors
+    TagCard(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), borderColor = colors.redPen, contentPadding = 12.dp) {
+        Text(message, style = NotebookTheme.type.body, color = colors.redPen, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}
+
+@Composable
+private fun ReplacePlanDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val colors = NotebookTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
         shape = TagShape,
         containerColor = colors.card,
         titleContentColor = colors.ink,
         textContentColor = colors.inkMuted,
         title = { Text("Thay lộ trình hiện tại?", style = NotebookTheme.type.title) },
         text = { Text("Lộ trình và tiến độ cũ chỉ bị thay thế sau khi tạo thành công lộ trình mới.", style = NotebookTheme.type.body) },
-        confirmButton = { InkTextButton("Thay thế", onClick = ::createPlan) },
-        dismissButton = { InkTextButton("Hủy", onClick = { confirmReplace = false }) },
+        confirmButton = { InkTextButton("Thay thế", onClick = onConfirm) },
+        dismissButton = { InkTextButton("Hủy", onClick = onDismiss) },
     )
 }

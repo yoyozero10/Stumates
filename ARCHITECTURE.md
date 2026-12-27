@@ -6,7 +6,7 @@ Code chia theo Domain-Driven Design. Quy tắc nghiệp vụ nằm ở **domain*
 ui / reminder / api  →  application  →  domain  ←  data / infrastructure
 ```
 
-`data` (Android) và `infrastructure` (backend) **cài đặt** các interface do domain/application khai báo (`StudyRepository`, `StudyTutor`, `AiGateway`).
+`data` (Android) và `infrastructure` (backend) **cài đặt** các interface do domain/application khai báo (`StudyRepository`, `StudyTutor`, `AttachmentReader`, `ReminderScheduler`, `AiGateway`). `ArchitectureTest` ở cả hai project sẽ báo lỗi nếu một file import sai tầng.
 
 ## Ngôn ngữ chung
 
@@ -25,18 +25,24 @@ ui / reminder / api  →  application  →  domain  ←  data / infrastructure
 
 | Thư mục | Chứa gì | Được import |
 |---|---|---|
-| `domain/model/` | Model thuần Kotlin và quy tắc của chúng: `Goal`, `RoadmapDay`, `Quiz`, `AnswerLabel`, `StudyProgress` (aggregate), `StudyPlan`, `StudyPlanRequest`, `StudyAttachment` | `java.time` |
+| `domain/model/` | Model thuần Kotlin và quy tắc của chúng: `Goal`, `RoadmapDay`, `Quiz`, `QuizStats` (nơi duy nhất đếm câu đúng, tính điểm), `AnswerLabel`, `StudyProgress` (aggregate), `StudyPlan`, `StudyPlanRequest`, `StudyAttachment` | `java.time` |
 | `domain/` | Quy tắc lịch (`StudyRules.kt`) và các cổng: `StudyRepository`, `StudyTutor` | `domain` |
-| `application/` | Use case `StudyLoopService`: tạo lộ trình, trả lời, hoàn thành ngày, giải thích, nhắc học | `domain` |
+| `application/` | Use case `StudyLoopService`: tạo lộ trình, đọc tài liệu, trả lời, hoàn thành ngày, giải thích, nhắc học | `domain` |
+| `application/port/` | Cổng tới thiết bị: `AttachmentReader`, `ReminderScheduler` | `domain` |
 | `data/local/` | Room: entity (`*Entity`), `StudyDao`, `StudyDatabase` + migration, mapper, `RoomStudyRepository` | `domain`, Room |
 | `data/remote/` | Retrofit: `StudyApi`, DTO, `RemoteStudyTutor` | `domain`, Retrofit |
-| `data/file/` | `AttachmentReader`: đọc PDF/text người dùng chọn | `domain`, Android |
-| `reminder/` | WorkManager: `ReminderScheduler`, `DailyReminderWorker` | `application`, Android |
+| `data/file/` | `ContentAttachmentReader`: đọc PDF/text người dùng chọn | `application/port`, `domain`, Android |
+| `reminder/` | `WorkManagerReminderScheduler`, `DailyReminderWorker`. Không đổi tên hay package của worker: WorkManager lưu tên lớp trên máy người dùng (`workers/DailyWorker` giữ tên cũ vì lý do này) | `application`, Android |
 | `ui/theme/` | Hệ “Vở ô li”: `NotebookColors` (sáng/tối), `NotebookType` (Fraunces + Be Vietnam Pro trong `res/font`), `LocalReduceMotion`, `StudyTheme` | Compose |
-| `ui/components/` | Component tự vẽ dùng chung: `InkButton`, `TagCard`, `TickBox`, `AnswerOption`, `LineField`, `NotebookDock`, `StreakStamp`, `MarkerProgressBar`, nền ô li. Không import `ui/study` hay `ui/quiz` | `ui/theme` |
-| `ui/study/` | `StudyViewModel`, `GoalForm`, ba màn `TodayScreen` / `RoadmapScreen` / `ProgressScreen`. Hàm thuần `todayStatus`, `dayNodes`, `shadeLevel` chuyển `StudyProgress` thành trạng thái màn hình, có unit test | `application`, `domain`, `ui/components` |
+| `ui/components/` | Component tự vẽ dùng chung: `InkButton`, `TagCard`, `TickBox`, `AnswerOption`, `LineField`, `NotebookDock`, `StreakStamp`, `MarkerProgressBar`, `FilterPill`, nền ô li. Không import màn hình nào | `ui/theme` |
+| `ui/common/` | Phần nhiều màn hình dùng chung: `dayNodes`, `DayDetailSheet`, định dạng ngày | `domain`, `ui/components` |
+| `ui/plan/` | Tạo lộ trình: `GoalForm`, `GoalFormState`, `GenerationVisualizer` | `domain`, `ui/components` |
+| `ui/today/`, `ui/roadmap/`, `ui/progress/` | Mỗi tab một thư mục. Hàm thuần `todayStatus`, `shadeLevel`… đổi `StudyProgress` thành trạng thái màn hình | `domain`, `ui/common`, `ui/components` |
+| `ui/review/` | Tab ôn tập: `ReviewContent` (chọn câu hỏi, tìm bài), `PracticeState` (lượt luyện tập), `Flashcards`, `PracticeSession` | `domain`, `ui/common`, `ui/quiz`, `ui/components` |
 | `ui/quiz/` | `QuizFlowScreen` (quiz toàn màn hình + tổng kết ngày), `QuizScreen`, `QuizFeedbackCard`, `Feedback`: chỉ hiển thị, nhận mọi thứ qua tham số | `domain`, `ui/components` |
-| `ui/App.kt` | Màn hình gốc: ba tab (Hôm nay, Lộ trình, Tiến độ), quiz toàn màn hình, form mục tiêu; điều hướng bằng `rememberSaveable` + `BackHandler` | `ui/*` |
+| `ui/StudyViewModel.kt` | Nơi duy nhất trong UI gọi `StudyLoopService`; giữ trạng thái bận, lỗi, phản hồi và phát `StudyEvent` | `application`, `domain` |
+| `ui/AppNavigation.kt` | Toàn bộ quy tắc điều hướng (tab, quiz, form), không phụ thuộc composable nên có unit test | `domain` |
+| `ui/App.kt` | Màn hình gốc: nối `StudyViewModel` và `AppNavigation` vào các màn hình | `ui/*` |
 | `di/AppContainer.kt` | Nơi duy nhất tạo các lớp cụ thể và nối chúng lại | mọi tầng |
 | `StudyLoopApplication.kt`, `MainActivity.kt` | Điểm vào của app | `di`, `ui` |
 
@@ -47,8 +53,8 @@ Test domain: `app/src/test/java/com/aistudyloop/domain/`; test ánh xạ trạng
 | Package | Chứa gì |
 |---|---|
 | `api/` | `StudyController` (HTTP), `StudyRequestParser` (JSON → domain), `RequestSizeLimit` (7,5 MB), `ApiExceptionHandler` (lỗi → mã HTTP) |
-| `application/` | `StudyPlanService` (use case), `StudyPrompts` (prompt + JSON Schema), cổng `AiGateway`, `AiException` |
-| `domain/` | `StudyPlanRequest`, `ExplainRequest` (giới hạn đầu vào), `StudyResponseRules` (kiểm tra kết quả AI), exception nghiệp vụ |
+| `application/` | `StudyPlanService` (use case), `StudyPrompts` (prompt + JSON Schema), `StudyResponseParser` (JSON của AI → domain), cổng `AiGateway`, `AiException` |
+| `domain/` | `StudyPlanRequest`, `ExplainRequest` (giới hạn đầu vào), `StudyPlan`, `PlanOutline`, `Explanation` (kết quả AI và quy tắc hợp lệ), exception nghiệp vụ. Không dùng Jackson hay Spring |
 | `infrastructure/ai/` | `RouterAiGateway` (gọi 9router), `AiClientConfig` (timeout HTTP) |
 
 Mã lỗi: đầu vào sai 400, quá lớn 413, AI lỗi hoặc trả sai 502, thiếu key 503.
@@ -61,7 +67,7 @@ Mã lỗi: đầu vào sai 400, quá lớn 413, AI lỗi hoặc trả sai 502, t
 | Hành động mới của người dùng | Một hàm trong `application/StudyLoopService`, gọi từ `StudyViewModel` |
 | Bảng hoặc cột Room mới | `data/local/Entities.kt` + tăng `version` + migration trong `StudyDatabase.kt` + mapper |
 | Endpoint backend mới | `api/StudyController` → `application/StudyPlanService` → quy tắc trong `domain/` |
-| Màn hình mới | `ui/study/<TênMàn>.kt`; logic chọn trạng thái viết thành hàm thuần cạnh màn hình, kèm test; component dùng lại đặt trong `ui/components/` |
+| Màn hình mới | `ui/<tên màn>/`; logic chọn trạng thái viết thành hàm thuần cạnh màn hình, kèm test; component dùng lại đặt trong `ui/components/` |
 | Đổi màu, chữ, bo góc | Chỉ trong `ui/theme/` (`NotebookColors.kt`, `NotebookType.kt`); cặp màu mới phải thêm vào `NotebookContrastTest` |
 
 Không đặt quy tắc nghiệp vụ trong Composable, ViewModel, DAO hay controller. Không import Room, Retrofit hay Android vào `domain/` hoặc `application/`.

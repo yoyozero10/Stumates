@@ -2,8 +2,6 @@ package com.aistudyloop.domain.model
 
 import java.time.LocalDate
 
-const val POINTS_PER_CORRECT_ANSWER = 10
-
 /** Wrongly answered quizzes belonging to one roadmap day, used for mistake review. */
 data class DayMistakes(val day: RoadmapDay, val quizzes: List<Quiz>)
 
@@ -20,32 +18,29 @@ data class StudyProgress(
     val activeDay: RoadmapDay? get() = days.firstOrNull { !it.isCompleted }
     val completedDays: Int get() = days.count { it.isCompleted }
     val isFinished: Boolean get() = goal != null && activeDay == null
-    val score: Int get() = quizzes.count { it.isCorrect == true } * POINTS_PER_CORRECT_ANSWER
+    val score: Int get() = quizzes.stats().score
 
     /** Share of answered quizzes that are correct; null until something has been answered. */
-    val accuracy: Double?
-        get() = quizzes.count { it.isAnswered }.takeIf { it > 0 }?.let { answered ->
-            quizzes.count { it.isCorrect == true }.toDouble() / answered
-        }
+    val accuracy: Double? get() = quizzes.stats().accuracy
 
     /** The highest completed day, i.e. the one studied most recently. */
     val lastCompletedDay: RoadmapDay? get() = days.lastOrNull { it.isCompleted }
 
+    /** Lessons the learner may read again: completed days and the active one. */
+    val openedDays: List<RoadmapDay> get() = activeDay.let { active -> days.filter { it.isCompleted || it == active } }
+
     /** Total number of quizzes answered incorrectly across the entire plan. */
-    val mistakeCount: Int get() = quizzes.count { it.isCorrect == false }
+    val mistakeCount: Int get() = quizzes.stats().mistakes
 
     /** Groups wrongly answered quizzes by roadmap day order, omitting days with zero mistakes. */
     fun mistakesByDay(): List<DayMistakes> = days.mapNotNull { day ->
-        val wrong = quizzesFor(day.dayNumber).filter { it.isCorrect == false }
+        val wrong = quizzesFor(day.dayNumber).mistakes()
         if (wrong.isEmpty()) null else DayMistakes(day, wrong)
     }
 
     fun quizzesFor(dayNumber: Int): List<Quiz> = quizzes.filter { it.dayNumber == dayNumber }
 
-    fun dayStats(dayNumber: Int): DayStats {
-        val dayQuizzes = quizzesFor(dayNumber)
-        return DayStats(dayQuizzes.count { it.isAnswered }, dayQuizzes.count { it.isCorrect == true }, dayQuizzes.size)
-    }
+    fun dayStats(dayNumber: Int): QuizStats = quizzesFor(dayNumber).stats()
 
     /**
      * Date the last day can be finished if one day is studied per calendar day from now on.

@@ -42,7 +42,6 @@ import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.components.InkTextButton
 import com.aistudyloop.ui.components.NotebookIcons
 import com.aistudyloop.ui.components.TagCard
-import com.aistudyloop.ui.study.optionTextFor
 import com.aistudyloop.ui.theme.LocalReduceMotion
 import com.aistudyloop.ui.theme.NotebookTheme
 
@@ -68,7 +67,6 @@ fun QuizFlowScreen(
     val reduceMotion = LocalReduceMotion.current
     val summary = quizSummary(quizzes)
     val current = activeQuiz(quizzes, feedback)
-    val combo = quizzes.filter { it.isAnswered }.takeLastWhile { it.isCorrect == true }.size
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -86,7 +84,7 @@ fun QuizFlowScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (current != null) {
-                    if (combo >= 2) Text("$combo câu đúng liên tiếp", style = type.label, color = colors.greenPen)
+                    if (summary.combo >= 2) Text("${summary.combo} câu đúng liên tiếp", style = type.label, color = colors.greenPen)
                     val entrance = remember { MutableTransitionState(reduceMotion).apply { targetState = true } }
                     AnimatedVisibility(
                         visibleState = entrance,
@@ -151,8 +149,8 @@ private fun QuizDaySummary(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 summary.mistakes.forEach { quiz ->
-                    val chosen = optionTextFor(quiz, quiz.userAnswer) ?: (quiz.userAnswer?.name ?: "—")
-                    val correctAnswer = optionTextFor(quiz, quiz.answer) ?: quiz.answer.name
+                    val chosen = quiz.userAnswer?.let { quiz.optionText(it) ?: it.name } ?: "—"
+                    val correctAnswer = quiz.optionText(quiz.answer) ?: quiz.answer.name
                     TagCard(borderColor = colors.outline) {
                         Text(quiz.question, style = type.bodyStrong, color = colors.ink)
                         Text("Bạn chọn: $chosen", style = type.label, color = colors.redPen, modifier = Modifier.padding(top = 4.dp))

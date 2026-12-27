@@ -75,6 +75,14 @@ class QuizSummaryTest {
         assertEquals(listOf(10, 12), summary.mistakes.map { it.id })
     }
 
+    @Test fun comboCountsLatestCorrectAnswersOnly() {
+        val right = AnswerLabel.B
+        fun combo(vararg answers: AnswerLabel?) = quizSummary(answers.mapIndexed { i, a -> sampleQuiz(i, right, a) }).combo
+        assertEquals(2, combo(AnswerLabel.A, right, right, null))
+        assertEquals(0, combo(right, AnswerLabel.A, null))
+        assertEquals(0, combo())
+    }
+
     @Test fun activeQuizAndHeaderPositionMatchByIdEvenBeforeListUpdates() {
         val q1 = sampleQuiz(1, AnswerLabel.A, AnswerLabel.A)
         val q2Unanswered = sampleQuiz(2, AnswerLabel.B, null)

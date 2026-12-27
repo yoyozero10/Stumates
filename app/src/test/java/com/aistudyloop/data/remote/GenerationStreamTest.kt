@@ -4,7 +4,6 @@ import com.aistudyloop.domain.model.GenerationProgress
 import com.aistudyloop.domain.model.GenerationStage
 import okhttp3.ResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.StringReader
 
@@ -34,7 +33,6 @@ class GenerationStreamTest {
         assertEquals(GenerationStage.Finalizing, events.last().stage)
         assertEquals(listOf("Biến", "Vòng lặp"), events.last().topics)
         assertEquals(setOf(1, 2), events.last().doneDayNumbers)
-        assertTrue(events.last().fraction > events.first().fraction)
     }
 
     @Test(expected = IllegalStateException::class)

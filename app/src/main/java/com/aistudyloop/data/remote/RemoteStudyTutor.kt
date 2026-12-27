@@ -18,8 +18,6 @@ class RemoteStudyTutor(
     private val api: StudyApi,
     private val gson: Gson = Gson(),
 ) : StudyTutor {
-    override suspend fun createPlan(request: StudyPlanRequest): StudyPlan = createPlan(request) {}
-
     override suspend fun createPlan(
         request: StudyPlanRequest,
         onProgress: (GenerationProgress) -> Unit,

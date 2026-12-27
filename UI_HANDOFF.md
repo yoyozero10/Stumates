@@ -8,6 +8,7 @@ Mục tiêu: khi mở app, người học biết hôm nay cần học gì, bắt
 
 Nhánh `codex/ui-theme` đã làm xong cả ba phiếu bằng hệ giao diện “Vở ô li”: nền giấy ô li, chữ Fraunces + Be Vietnam Pro, component tự vẽ trong `ui/components/` thay cho nút, trường nhập và thanh điều hướng mặc định của Material 3.
 
+- `ui/study/` sau đó đã được tách theo màn hình (`ui/plan/`, `ui/today/`, `ui/roadmap/`, `ui/review/`, `ui/progress/`, `ui/common/`); vị trí file hiện tại xem [ARCHITECTURE.md](ARCHITECTURE.md).
 - Phiếu 2 (`ui/App.kt`, `ui/study/`) và phiếu 3 (`ui/quiz/`) đã nằm trên nhánh này. `StudyOverview.kt` đã bị xóa, thay bằng `TodayScreen`, `RoadmapScreen` và `ProgressScreen`.
 - Nhánh `codex/ui-learning` và `codex/ui-quiz` sẽ xung đột với các file trên. Cả nhóm cần thống nhất: rebase những phần còn giá trị lên `codex/ui-theme`, hoặc đóng hai nhánh đó.
 - Kịch bản ở mục “Ghép và nghiệm thu” đã chạy trên emulator API 35 với mock backend: sáng/tối, chữ 150%, xoay máy, tắt hiệu ứng, lộ trình 90 ngày, mất mạng khi xem giải thích, từ chối quyền thông báo. Chưa thử trên máy thật.

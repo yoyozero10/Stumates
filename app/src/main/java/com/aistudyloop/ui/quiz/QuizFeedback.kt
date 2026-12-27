@@ -16,15 +16,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.ui.components.InkButton
 import com.aistudyloop.ui.components.MarkerProgressBar
 import com.aistudyloop.ui.components.NotebookIcons
 import com.aistudyloop.ui.components.TagCard
 import com.aistudyloop.ui.theme.NotebookTheme
-
-/** Result of answering [quiz]: points or explanation [text]; [loading] while the AI explanation is fetched. */
-data class Feedback(val quiz: Quiz, val text: String, val loading: Boolean = false)
 
 /**
  * Feedback shown after a quiz has been answered: a green note when correct, a red-pen remark and

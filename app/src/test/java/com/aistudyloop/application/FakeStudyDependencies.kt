@@ -1,11 +1,15 @@
 package com.aistudyloop.application
 
+import com.aistudyloop.application.port.AttachmentReader
+import com.aistudyloop.application.port.ReminderScheduler
 import com.aistudyloop.domain.StudyRepository
 import com.aistudyloop.domain.StudyTutor
 import com.aistudyloop.domain.model.AnswerLabel
+import com.aistudyloop.domain.model.GenerationProgress
 import com.aistudyloop.domain.model.Goal
 import com.aistudyloop.domain.model.Quiz
 import com.aistudyloop.domain.model.RoadmapDay
+import com.aistudyloop.domain.model.StudyAttachment
 import com.aistudyloop.domain.model.StudyPlan
 import com.aistudyloop.domain.model.StudyPlanRequest
 import com.aistudyloop.domain.model.StudyProgress
@@ -54,10 +58,21 @@ internal class FakeStudyTutor(
     var planProvider: (StudyPlanRequest) -> StudyPlan = { validPlan(it.durationDays) },
     var explanationProvider: (Quiz, String) -> String = { _, _ -> "AI explanation" },
 ) : StudyTutor {
-    override suspend fun createPlan(request: StudyPlanRequest): StudyPlan = planProvider(request)
+    override suspend fun createPlan(request: StudyPlanRequest, onProgress: (GenerationProgress) -> Unit): StudyPlan = planProvider(request)
 
     override suspend fun explainMistake(quiz: Quiz, lessonSummary: String): String =
         explanationProvider(quiz, lessonSummary)
+}
+
+internal class FakeAttachmentReader : AttachmentReader {
+    override suspend fun read(location: String): StudyAttachment = StudyAttachment.Text("content of $location")
+}
+
+internal class FakeReminderScheduler : ReminderScheduler {
+    var scheduleCount: Int = 0
+        private set
+
+    override fun schedule() { scheduleCount++ }
 }
 
 internal fun validPlan(days: Int): StudyPlan = StudyPlan(
