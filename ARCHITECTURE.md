@@ -32,7 +32,7 @@ ui / reminder / api  →  application  →  domain  ←  data / infrastructure
 | `data/local/` | Room: entity (`*Entity`), `StudyDao`, `StudyDatabase` + migration, mapper, `RoomStudyRepository` | `domain`, Room |
 | `data/remote/` | Retrofit: `StudyApi`, DTO, `RemoteStudyTutor` | `domain`, Retrofit |
 | `data/file/` | `ContentAttachmentReader`: đọc PDF/text người dùng chọn | `application/port`, `domain`, Android |
-| `reminder/` | `WorkManagerReminderScheduler`, `DailyReminderWorker`. Không đổi tên hay package của worker: WorkManager lưu tên lớp trên máy người dùng (`workers/DailyWorker` giữ tên cũ vì lý do này) | `application`, Android |
+| `reminder/` | `WorkManagerReminderScheduler`, `DailyReminderWorker`. Sau khi phát hành, không đổi tên hay package của worker: WorkManager lưu tên lớp trên máy người dùng | `application`, Android |
 | `ui/theme/` | Hệ “Vở ô li”: `NotebookColors` (sáng/tối), `NotebookType` (Fraunces + Be Vietnam Pro trong `res/font`), `LocalReduceMotion`, `StudyTheme` | Compose |
 | `ui/components/` | Component tự vẽ dùng chung: `InkButton`, `TagCard`, `TickBox`, `AnswerOption`, `LineField`, `NotebookDock`, `StreakStamp`, `MarkerProgressBar`, `FilterPill`, nền ô li. Không import màn hình nào | `ui/theme` |
 | `ui/common/` | Phần nhiều màn hình dùng chung: `dayNodes`, `DayDetailSheet`, định dạng ngày | `domain`, `ui/components` |
